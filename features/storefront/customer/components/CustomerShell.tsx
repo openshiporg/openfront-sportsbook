@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react'
 import { BadgeHelp, Gauge, Gift, LifeBuoy, LockKeyhole, LogOut, Menu, TicketCheck, UserRound, WalletCards, X } from 'lucide-react'
 import { customerApi } from '../lib/customer-api'
 import { DEFAULT_STORE_LOGO_ICON } from '@/features/platform/store-settings/lib/store-logo'
-import { brandHue, useStorefrontBrand } from './StorefrontBrand'
+import { brandHue, useAgeLine, useStorefrontBrand } from './StorefrontBrand'
 import { Track, pillClass } from './kit'
 import { ClosedPanel } from './AccountStates'
 import { cn } from '@/lib/utils'
@@ -49,6 +49,7 @@ export function CustomerShell({
   const [signingOut, setSigningOut] = useState(false)
   // Store Settings branding: one hue rotation covers the logo and every brand accent in the header.
   const brand = useStorefrontBrand()
+  const ageLine = useAgeLine()
   const brandFilter = { filter: `hue-rotate(${brandHue(brand)}deg)` }
   const brandName = brand?.name || 'Sportsbook'
   const logoSvg = brand?.logoIcon || DEFAULT_STORE_LOGO_ICON
@@ -112,7 +113,7 @@ export function CustomerShell({
             )}
           </div>
           <nav id="customer-navigation" hidden={!menuOpen} className="w-full border-t border-sb-line pb-2 pt-3 md:hidden" aria-label="Mobile navigation">
-            {[{ label: 'Browse', links: [{ href: '/', label: 'Live & upcoming', key: 'board' }, { href: '/sports', label: 'Sports', key: 'sports' }, { href: '/promotions', label: 'Promotions', key: 'offers' }] }, { label: 'Account', links: accountLinks }].map(group => <div key={group.label} className="mt-1 first:mt-0">
+            {[{ label: 'Browse', links: [{ href: '/', label: 'Live & upcoming', key: 'board' }, { href: '/sports', label: 'Sports', key: 'sports' }, { href: '/promotions', label: 'Promotions', key: 'offers' }, { href: '/rules', label: 'Rules and terms', key: 'rules' }] }, { label: 'Account', links: accountLinks }].map(group => <div key={group.label} className="mt-1 first:mt-0">
               <p className="px-4 pb-1 pt-2 text-xs font-semibold  text-sb-mute">{group.label}</p>
               <div className="grid grid-cols-2 gap-1">
                 {group.links.map(link => <Link key={link.key} onClick={() => setMenuOpen(false)} aria-current={isCurrent(link.href) ? 'page' : undefined} className="flex min-h-11 items-center rounded-xl px-4 text-sm text-sb-ink hover:bg-sb-well aria-[current=page]:bg-sb-well aria-[current=page]:font-semibold" href={link.href}>{link.label}</Link>)}
@@ -148,8 +149,9 @@ export function CustomerShell({
 
       <footer className="border-t border-sb-line bg-white px-4 py-6 text-xs text-sb-mute">
         <div className="mx-auto flex max-w-[1560px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:px-2">
-          <p className="">21+. Gambling problem? Call 1-800-GAMBLER.</p>
+          <p>{ageLine}</p>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link href="/rules" className="inline-flex min-h-11 items-center hover:text-sb-ink">Rules and terms</Link>
             <Link href="/account/responsible-play" className="inline-flex min-h-11 items-center hover:text-sb-ink">Safer play</Link>
             <Link href="/account/disputes" className="inline-flex min-h-11 items-center hover:text-sb-ink">Support</Link>
             <a className="inline-flex min-h-11 items-center hover:text-sb-ink" href="https://www.ncpgambling.org/help-treatment/" target="_blank" rel="noreferrer">Independent help</a>

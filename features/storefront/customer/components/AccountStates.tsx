@@ -4,6 +4,7 @@ import { LoaderCircle, RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { CustomerApiError } from '../lib/customer-api'
 import { Dot, Pill, PillLink, PageTitle, Track, type Tone } from './kit'
+import { useAgeLine } from './StorefrontBrand'
 
 export function AccountPageHeader({ title, tone, meta, aside }: { title: string; tone?: Tone; meta?: ReactNode; aside?: ReactNode }) {
   return <PageTitle title={title} tone={tone} meta={meta} aside={aside} />
@@ -21,6 +22,7 @@ export const isClosedError = (error: CustomerApiError | null | undefined) => Boo
 /** Closed state. On the coupon it keeps the coupon's own frame (ruled 1 / X / 2 heads) with one row saying so;
  *  elsewhere it is a single ruled notice. No events or prices are shown because none are offered. */
 export function ClosedPanel({ coupon = false }: { coupon?: boolean }) {
+  const ageLine = useAgeLine()
   const actions = <div className="mt-5"><Track>{coupon
     ? <><PillLink href="/sports" size="sm" variant="primary">Browse sports</PillLink><PillLink href="/account/responsible-play" size="sm">Safer play</PillLink></>
     : <><PillLink href="/" size="sm" variant="primary">Back to the board</PillLink><PillLink href="/sports" size="sm">Browse sports</PillLink></>}</Track></div>
@@ -31,14 +33,14 @@ export function ClosedPanel({ coupon = false }: { coupon?: boolean }) {
     <div className="px-4 py-6 sm:px-5 sm:py-8">
       <p className="font-sb-display text-2xl font-semibold leading-none text-sb-ink"><Dot tone="off" />Betting closed</p>
       <p className="mt-3 max-w-prose text-sm leading-relaxed text-sb-ink">Betting is currently unavailable.</p>
-      <p className="mt-2 max-w-prose text-sm leading-relaxed text-sb-mute">21+. Gambling problem? Call 1-800-GAMBLER.</p>
+      <p className="mt-2 max-w-prose text-sm leading-relaxed text-sb-mute">{ageLine}</p>
       {actions}
     </div>
   </div>
   return <div role="status" className="mt-6 rounded-xl bg-sb-card px-5 py-6 ring-1 ring-sb-ink/15 sm:px-6">
     <p className="font-sb-display text-2xl font-semibold leading-none text-sb-ink"><Dot tone="off" />Betting closed</p>
     <p className="mt-3 max-w-prose text-sm leading-relaxed text-sb-ink">Betting is currently unavailable.</p>
-    <p className="mt-2 max-w-prose text-sm leading-relaxed text-sb-mute">21+. Gambling problem? Call 1-800-GAMBLER.</p>
+    <p className="mt-2 max-w-prose text-sm leading-relaxed text-sb-mute">{ageLine}</p>
     {actions}
   </div>
 }

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { useAgeLine } from '../../components/StorefrontBrand'
 import { CustomerShell } from '../../components/CustomerShell'
 import { customerApi, CustomerApiError, useCustomerResource } from '../../lib/customer-api'
 import { isClosedError } from '../../components/AccountStates'
@@ -14,6 +15,7 @@ const MODES = [['register', 'Create'], ['login', 'Sign in'], ['recover', 'Recove
 
 export function AuthScreen() {
   const session = useCustomerResource<{ authenticated?: boolean }>('/api/sportsbook/session')
+  const ageLine = useAgeLine()
   const [mode, setMode] = useState<Mode>('register')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -97,7 +99,7 @@ export function AuthScreen() {
       <section className="overflow-hidden rounded-md bg-sb-card ring-1 ring-sb-line" aria-labelledby="auth-heading">
         <div className="border-b border-sb-line px-5 pb-5 pt-6 text-sb-ink sm:px-7">
           <h1 id="auth-heading" className="font-sb-display text-3xl font-semibold leading-none tracking-tight">{title}</h1>
-          <p className="mt-2 text-xs text-sb-mute">21+. Gambling problem? Call 1-800-GAMBLER.</p>
+          <p className="mt-2 text-xs text-sb-mute">{ageLine}</p>
           <div className="mt-5 grid grid-cols-3 border-b border-sb-line" role="tablist" aria-label="Account access">
             {MODES.map(([value,label]) => <button key={value} ref={element=>{tabRefs.current[value]=element}} id={`auth-tab-${value}`} type="button" role="tab" aria-selected={mode===value} aria-controls="auth-panel" tabIndex={mode===value?0:-1} disabled={pending&&mode!==value} onKeyDown={onTabKeyDown} onClick={()=>switchMode(value)} className="-mb-px min-h-10 border-b-2 border-transparent px-2 text-sm font-semibold text-sb-mute transition-colors hover:text-sb-ink aria-selected:border-sb-ink aria-selected:text-sb-ink">{label}</button>)}
           </div>
@@ -106,7 +108,7 @@ export function AuthScreen() {
         <form className="grid gap-4" onSubmit={submit} noValidate>
           {(!recoveryToken || mode!=='recover') && <label className={labelClass}>Email<input type="email" name="email" autoComplete="email" required value={email} onChange={event=>setEmail(event.target.value)} className={fieldClass} /></label>}
           {(mode!=='recover'||recoveryToken) && <label className={labelClass}>{mode==='recover'?'New password':'Password'}<input type="password" name={mode==='recover'?'new-password':'password'} autoComplete={mode==='login'?'current-password':'new-password'} required minLength={12} value={password} onChange={event=>setPassword(event.target.value)} aria-describedby="password-help" className={fieldClass} /><span id="password-help" className="text-xs font-normal normal-case tracking-normal text-sb-mute">12–128 characters, three character types</span></label>}
-          {mode==='register' && <label className="flex items-start gap-3 py-1 text-sm"><input type="checkbox" required checked={termsAccepted} disabled={!terms} onChange={event=>setTermsAccepted(event.target.checked)} className={checkClass} /><span><span className="font-semibold">I accept the terms and privacy notice</span><span className="mt-0.5 block tabular-nums text-xs text-sb-mute">{terms?'Current terms and privacy notice':'Loading terms…'}</span></span></label>}
+          {mode==='register' && <label className="flex items-start gap-3 py-1 text-sm"><input type="checkbox" required checked={termsAccepted} disabled={!terms} onChange={event=>setTermsAccepted(event.target.checked)} className={checkClass} /><span><span className="font-semibold">I accept the <Link href="/rules" target="_blank" className="underline underline-offset-4 hover:text-sb-brand">house rules, terms and privacy notice</Link></span><span className="mt-0.5 block text-xs text-sb-mute">{terms?`Version ${terms.termsVersion}. Opens in a new tab.`:'Loading terms…'}</span></span></label>}
           {mode==='register' && <label className="flex items-start gap-3 py-1 text-sm"><input type="checkbox" checked={marketingConsent} onChange={event=>setMarketingConsent(event.target.checked)} className={checkClass} /><span className="font-semibold">Marketing messages <span className="font-normal text-sb-mute">(optional)</span></span></label>}
           {mode==='recover'&&recoveryToken&&<label className={labelClass}>Recovery code<input value={recoveryToken} onChange={event=>setRecoveryToken(event.target.value)} autoComplete="one-time-code" className={`${fieldClass} tabular-nums text-xs`} /></label>}
           {error && <Notice tone="alert">{error}</Notice>}

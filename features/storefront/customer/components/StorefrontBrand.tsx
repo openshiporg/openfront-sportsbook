@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react'
 
-export type StorefrontBrand = { name: string; logoIcon: string; logoColor: string }
+export type StorefrontBrand = { name: string; logoIcon: string; logoColor: string; minimumAge?: number }
 
 const StorefrontBrandContext = createContext<StorefrontBrand | null>(null)
 
@@ -13,6 +13,12 @@ export function StorefrontBrandProvider({ brand, children }: { brand: Storefront
 
 export function useStorefrontBrand() {
   return useContext(StorefrontBrandContext)
+}
+
+/** The operator's age line, e.g. "21+. Gambling problem? Call 1-800-GAMBLER." The age is the operator's own minimum-age setting. */
+export function useAgeLine() {
+  const age = useContext(StorefrontBrandContext)?.minimumAge
+  return `${age ? `${age}+. ` : ''}Gambling problem? Call 1-800-GAMBLER.`
 }
 
 /** Style for a brand-colored surface (header, hero banner): rotates its brand hue like the E-commerce hero. */

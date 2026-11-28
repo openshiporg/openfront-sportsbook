@@ -2,6 +2,7 @@ import { cache } from 'react'
 import { headers } from 'next/headers'
 import { keystoneContext } from '@/features/keystone/context'
 import { resolvePublicBrand, resolvePublicTenant } from '@/features/sportsbook/api/public-tenant'
+import { resolveCustomerPolicy } from '@/features/sportsbook/customer/policy'
 import type { StorefrontBrand } from '@/features/storefront/customer/components/StorefrontBrand'
 
 type DisplayBrand = { tenantId: string; name: string; logoIcon: string; logoColor: string }
@@ -38,7 +39,10 @@ export const getStorefrontDisplayBrand = cache(async function (): Promise<Displa
 /** The storefront's Store Settings (brand name, logo and hue). Read-only; null when no brand is configured. */
 export const getStorefrontBrand = cache(async function (): Promise<StorefrontBrand | null> {
   const brand = await getStorefrontDisplayBrand()
-  return brand ? { name: brand.name || '', logoIcon: brand.logoIcon || '', logoColor: brand.logoColor || '0' } : null
+  if (!brand) return null
+  // The minimum age shown beside the helpline is the one identity checks enforce.
+  const minimumAge = await resolveCustomerPolicy(keystoneContext.prisma, brand.tenantId).then(policy => policy.minimumAge).catch(() => undefined)
+  return { name: brand.name || '', logoIcon: brand.logoIcon || '', logoColor: brand.logoColor || '0', minimumAge: minimumAge && Number.isFinite(minimumAge) ? minimumAge : undefined }
 })
 
 /** Page title with the brand's name, e.g. "My bets · Northline". */
