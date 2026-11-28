@@ -100,7 +100,7 @@ export function SportsbookHome({initialSport,initialCompetition,initialEventId,i
      {session.data?.authenticated&&<div className="text-right"><p className="text-xs font-semibold text-sb-mute">Cash</p><p className="tabular-nums text-2xl font-semibold text-sb-ink">{formatMinor(session.data.availableMinor??'0',session.data.currency??catalog.data?.currency??'USD')}</p></div>}
     </div>
     {!closed&&<div className="mt-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
-     <label className="relative block"><Search aria-hidden="true" className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-sb-mute"/><span className="sr-only">Search catalog</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Teams, leagues, markets" className="min-h-11 w-full rounded-xl bg-white pl-11 pr-4 text-sm text-sb-ink ring-1 ring-inset ring-sb-line placeholder:text-sb-mute/70"/></label>
+     <label className="relative block"><Search aria-hidden="true" className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-sb-mute"/><span className="sr-only">Search catalog</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Teams, leagues, markets" className="min-h-11 w-full rounded-xl bg-white pl-11 pr-4 text-base text-sb-ink md:text-sm ring-1 ring-inset ring-sb-line placeholder:text-sb-mute/70"/></label>
      <Track label="Catalog view">{(['ALL','LIVE','FAVORITES'] as const).map(item=><button key={item} type="button" aria-pressed={view===item} onClick={()=>setView(item)} className={pillClass('flat','sm')}>{item==='LIVE'&&<Dot tone="live" className="mr-0" />}{item==='ALL'?'All':item==='LIVE'?'Live':'Favorites'}</button>)}</Track>
     </div>}
    </div>
@@ -139,7 +139,7 @@ export function SportsbookHome({initialSport,initialCompetition,initialEventId,i
    <div className="overflow-hidden rounded-md bg-sb-card ring-1 ring-sb-line">
     <div className="flex items-center justify-between gap-3 border-b border-sb-line px-5 py-4">
      <p className="font-sb-display text-lg font-semibold leading-none">Bet slip<span className="ml-2 tabular-nums text-sm font-normal  text-sb-mute">{selected.length}</span></p>
-     {selected.length>0&&<button type="button" aria-label="Clear bet slip" disabled={placementLocked} onClick={()=>{if(pendingPlacement.current)return;setSelected([]);resetQuote()}} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-sb-mute ring-1 ring-sb-line hover:bg-sb-well hover:text-sb-ink disabled:opacity-50"><X className="size-3.5"/>Clear</button>}
+     {selected.length>0&&<button type="button" aria-label="Clear bet slip" disabled={placementLocked} onClick={()=>{if(pendingPlacement.current)return;setSelected([]);resetQuote()}} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-sb-mute ring-1 ring-sb-line md:min-h-9 hover:bg-sb-well hover:text-sb-ink disabled:opacity-50"><X className="size-3.5"/>Clear</button>}
     </div>
     {selected.length===0?<p className="px-5 py-10 text-center text-sm text-sb-mute">{closed?'The slip opens when the board does.':'Pick a price to add it here.'}</p>:<>
      <ol className="max-h-72 divide-y divide-sb-line overflow-y-auto px-5">{selected.map(item=><li key={item.selection.selectionId} className="flex items-start justify-between gap-3 py-3">
@@ -168,7 +168,7 @@ export function SportsbookHome({initialSport,initialCompetition,initialEventId,i
 
       <div className="mt-4">{!session.data?.authenticated?<Track block><PillLink href="/account/auth" variant="primary" size="lg">Sign in to bet</PillLink></Track>:!quote||slipState==='REJECTED'?<Track block><Pill variant="primary" size="lg" onClick={requestQuote} disabled={slipState==='QUOTING'}>{slipState==='QUOTING'?'Getting quote…':'Get quote'}</Pill></Track>:!['ACCEPTED','PARTIALLY_ACCEPTED'].includes(slipState)&&<Track block><Pill variant="primary" size="lg" onClick={place} disabled={slipState==='PLACING'}>{slipState==='PLACING'?(quote.liveDelayMs?'Live bet delay…':'Placing bet…'):slipState==='UNRESOLVED'?'Retry original placement':quoteSeconds===0?'Quote expired · Requote':`Place bet · ${formatMinor(quote.stakeMinor??stakeMinor??'0',quote.currency)}`}</Pill></Track>}</div>
 
-      {(slipState==='UNRESOLVED'||(receipt&&!receipt.accepted))&&<div className="mt-3 text-xs text-sb-mute">{receipt?.receiptId&&<p className="tabular-nums">Bet reference {betReference(receipt.receiptId)}</p>}<Link href="/account/bets" className="mt-1 inline-block min-h-10 py-2 font-semibold text-sb-ink underline underline-offset-4">Check My bets</Link></div>}
+      {(slipState==='UNRESOLVED'||(receipt&&!receipt.accepted))&&<div className="mt-3 text-xs text-sb-mute">{receipt?.receiptId&&<p className="tabular-nums">Bet reference {betReference(receipt.receiptId)}</p>}<Link href="/account/bets" className="mt-1 inline-flex min-h-11 items-center font-semibold text-sb-ink underline underline-offset-4">Check My bets</Link></div>}
       {message&&<p role="alert" className="mt-3 rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-950 ring-1 ring-amber-200"><Dot tone="wait"/>{message}</p>}
       {receipt?.accepted&&<div role="status" aria-live="polite" className="mt-3 border-t border-sb-line pt-3 text-sm text-sb-ink">
        <p className="font-sb-display text-lg font-semibold"><Dot tone="win"/>{receipt.state==='PARTIALLY_ACCEPTED'?'Partially accepted':'Bet accepted'}</p>
@@ -187,6 +187,6 @@ export function SportsbookHome({initialSport,initialCompetition,initialEventId,i
    </div>
   </aside>
 
-  {selected.length>0&&!slipInView&&<a href="#bet-slip" className="fixed inset-x-4 bottom-4 z-20 flex min-h-14 items-center justify-between gap-3 rounded-xl bg-sb-night px-5 text-white ring-1 ring-white/10 xl:hidden"><span className="font-sb-display text-lg font-semibold ">Bet slip <span className="tabular-nums text-sm font-normal text-sb-ink">{selected.length}</span></span><span className="tabular-nums text-sm  text-sb-mute">{stakeMinor?formatMinor(stakeMinor,currency):'—'}</span></a>}
+  {selected.length>0&&!slipInView&&<a href="#bet-slip" className="fixed inset-x-4 bottom-4 z-20 flex min-h-14 items-center justify-between gap-3 rounded-xl bg-sb-night px-5 text-white ring-1 ring-white/10 xl:hidden"><span className="font-sb-display text-lg font-semibold ">Bet slip <span className="tabular-nums text-sm font-normal text-white/80">{selected.length}</span></span><span className="tabular-nums text-sm text-white/80">{stakeMinor?formatMinor(stakeMinor,currency):'—'}</span></a>}
  </div></CustomerShell>
 }

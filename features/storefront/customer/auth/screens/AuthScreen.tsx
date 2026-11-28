@@ -101,7 +101,7 @@ export function AuthScreen() {
           <h1 id="auth-heading" className="font-sb-display text-3xl font-semibold leading-none tracking-tight">{title}</h1>
           <p className="mt-2 text-xs text-sb-mute">{ageLine}</p>
           <div className="mt-5 grid grid-cols-3 border-b border-sb-line" role="tablist" aria-label="Account access">
-            {MODES.map(([value,label]) => <button key={value} ref={element=>{tabRefs.current[value]=element}} id={`auth-tab-${value}`} type="button" role="tab" aria-selected={mode===value} aria-controls="auth-panel" tabIndex={mode===value?0:-1} disabled={pending&&mode!==value} onKeyDown={onTabKeyDown} onClick={()=>switchMode(value)} className="-mb-px min-h-10 border-b-2 border-transparent px-2 text-sm font-semibold text-sb-mute transition-colors hover:text-sb-ink aria-selected:border-sb-ink aria-selected:text-sb-ink">{label}</button>)}
+            {MODES.map(([value,label]) => <button key={value} ref={element=>{tabRefs.current[value]=element}} id={`auth-tab-${value}`} type="button" role="tab" aria-selected={mode===value} aria-controls="auth-panel" tabIndex={mode===value?0:-1} disabled={pending&&mode!==value} onKeyDown={onTabKeyDown} onClick={()=>switchMode(value)} className="-mb-px min-h-11 border-b-2 border-transparent px-2 text-sm font-semibold text-sb-mute transition-colors hover:text-sb-ink aria-selected:border-sb-ink aria-selected:text-sb-ink">{label}</button>)}
           </div>
         </div>
         <div role="tabpanel" id="auth-panel" aria-labelledby={`auth-tab-${mode}`} className="px-5 pb-6 pt-5 sm:px-7">
@@ -117,7 +117,7 @@ export function AuthScreen() {
         </form>
         </div>
       </section>
-      <p className="mt-5 text-center text-xs text-sb-mute"><Link href="/account/responsible-play" className="font-semibold text-sb-ink underline-offset-4 hover:underline">Safer play</Link></p>
+      <p className="mt-3 text-center text-xs text-sb-mute"><Link href="/account/responsible-play" className="inline-flex min-h-11 items-center font-semibold text-sb-ink underline-offset-4 hover:underline">Safer play</Link></p>
     </div>
   </CustomerShell>
 }

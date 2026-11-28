@@ -58,7 +58,7 @@ export type PillVariant = 'raised' | 'primary' | 'flat' | 'danger' | 'flatDark'
 export function pillClass(variant: PillVariant = 'raised', size: 'sm' | 'md' | 'lg' = 'md') {
   return cn(
     'inline-flex min-w-0 select-none items-center justify-center gap-1.5 whitespace-nowrap font-semibold transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
-    size === 'sm' ? 'min-h-11 px-3 text-xs md:min-h-9' : size === 'lg' ? 'min-h-12 px-6 text-sm' : 'min-h-10 px-4 text-sm',
+    size === 'sm' ? 'min-h-11 px-3 text-xs md:min-h-9' : size === 'lg' ? 'min-h-12 px-6 text-sm' : 'min-h-11 px-4 text-sm md:min-h-10',
     (variant === 'raised' || variant === 'primary' || variant === 'danger') && 'rounded-xl border',
     variant === 'raised' && 'border-sb-ink/25 bg-sb-card text-sb-ink hover:border-sb-ink',
     variant === 'primary' && 'border-sb-brand bg-sb-brand text-white hover:brightness-110',
@@ -134,6 +134,6 @@ export function Ledger({ rows, className }: { rows: Array<[ReactNode, ReactNode]
   </dl>
 }
 
-export const fieldClass = 'min-h-11 w-full min-w-0 rounded-xl border border-sb-ink/25 bg-sb-card px-3 text-sm text-sb-ink placeholder:text-sb-mute/70 focus-visible:border-sb-brand disabled:opacity-60'
+export const fieldClass = 'min-h-11 w-full min-w-0 rounded-xl border border-sb-ink/25 bg-sb-card px-3 text-base text-sb-ink md:text-sm placeholder:text-sb-mute/70 focus-visible:border-sb-brand disabled:opacity-60'
 export const labelClass = 'grid min-w-0 gap-1.5 text-xs font-semibold text-sb-mute'
 export const checkClass = 'mt-0.5 size-5 min-w-5 accent-[#1f6b35]'

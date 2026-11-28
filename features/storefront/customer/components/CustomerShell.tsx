@@ -124,7 +124,7 @@ export function CustomerShell({
         </header>
 
       {current ? (
-        <div className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10 md:py-10">
+        <div className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-6 px-4 py-6 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10 md:py-10">
           <nav aria-label="Account sections" className="min-w-0">
             <div className="sb-scroll -mx-4 px-4 md:mx-0 md:px-0">
               <div className="flex max-w-full overflow-x-auto border-b border-sb-line [scrollbar-width:thin] md:flex-col md:overflow-visible md:border-b-0 md:border-t md:[&>*]:justify-start">
