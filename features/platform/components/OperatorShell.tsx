@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { PageBreadcrumbs } from "@/features/dashboard/components/PageBreadcrumbs";
 import { platformNavItems, type PlatformNavItem } from "../lib/navigation";
-import { getOperatorAccessState, type OperatorAccessState } from "../lib/operator";
+import { getOperatorAccessState, getOperatorContext, platformPrisma, type OperatorAccessState } from "../lib/operator";
 import { PillLink, StatusDot, Track, type Tone } from "./kit";
 
 // Screen keys -> platform registry routes. Labels, descriptions and breadcrumb
@@ -145,11 +145,20 @@ export async function TenantRequired() {
   );
 }
 
-export function ExternalGateNotice() {
+/**
+ * Licence state, read from the operator's own records: the same rule the customer side uses to accept bets.
+ * With a licence in force there is nothing to say, so nothing is shown.
+ */
+export async function ExternalGateNotice() {
+  const operator = await getOperatorContext();
+  if (!operator) return null;
+  const licence = await platformPrisma.operatorLicence.findFirst({ where: { tenantId: operator.tenantId, status: "ACTIVE", expiresAt: { gt: new Date() } }, select: { id: true } });
+  if (licence) return null;
   return (
     <aside role="status" className="rounded-[4px] bg-muted/60 px-4 py-3 text-sm">
-      <p className="font-medium"><StatusDot tone="wait" />Not approved for real-money operation</p>
-      <p className="mt-0.5 pl-4 text-xs text-muted-foreground">Licence, contracted providers, jurisdiction policy and certification required</p>
+      <p className="font-medium"><StatusDot tone="wait" />No licence in force</p>
+      <p className="mt-0.5 pl-4 text-xs text-muted-foreground">Customers cannot place bets until a licence is recorded.</p>
+      {operator.capabilities.canManageCompliance ? <div className="mt-2 pl-4"><Track><PillLink size="sm" href="/dashboard/platform/payments">Licences &amp; payments</PillLink></Track></div> : null}
     </aside>
   );
 }
