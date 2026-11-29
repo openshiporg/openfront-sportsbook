@@ -6,7 +6,7 @@ import type { CustomerSessionSummary, FundingResult, WalletResponse } from '@/fe
 import { AccountPageHeader, AuthenticationRequired, ErrorPanel, LoadingPanel, isClosedError } from '../../components/AccountStates'
 import { CustomerShell } from '../../components/CustomerShell'
 import { Card, Dot, Empty, Notice, Pill, Section, Track, fieldClass, label, toneFor } from '../../components/kit'
-import { amountInputToMinor, customerApi, CustomerApiError, formatDate, formatMinor, minorToAmountInput, shortId, useCustomerResource, useFrozenSubmission, customerMessage } from '../../lib/customer-api'
+import { amountInputToMinor, customerApi, CustomerApiError, formatDate, formatMinor, minorToAmountInput, useCustomerResource, useFrozenSubmission, customerMessage } from '../../lib/customer-api'
 import { clearPersistedFundingIntent, fundingRequestInit, loadPersistedFundingIntent, persistFundingIntent, resolveFundingIntent, type FundingIntent } from '../funding-intent'
 import AuthorizeNetCardForm from '../components/authorizenet-card-form'
 import StripeCardForm from '../components/stripe-card-form'
@@ -185,7 +185,7 @@ export function WalletScreen() {
       <Section id="payment-history" title="Payments" count={wallet.data.transactions.length || undefined}>
         {wallet.data.transactions.length === 0 ? <Empty>No deposits or withdrawals</Empty> : <div className="divide-y divide-sb-line border-b border-sb-line">
           {wallet.data.transactions.map(transaction => <div key={transaction.id} className="flex min-w-0 items-center justify-between gap-3 py-3.5">
-            <div className="min-w-0"><p className="text-sm font-semibold"><Dot tone={toneFor(transaction.status)} />{label(transaction.type)}<span className="ml-2 text-xs font-normal text-sb-mute">{transaction.status==='UNKNOWN'?'Awaiting confirmation':transaction.status==='PROCESSING'?'In progress':label(transaction.status)}</span></p><p className="mt-0.5 break-all tabular-nums text-xs text-sb-mute">{formatDate(transaction.createdAt)} · {shortId(transaction.id)}{transaction.externalReference ? ` · ${transaction.externalReference}` : ''}</p></div>
+            <div className="min-w-0"><p className="text-sm font-semibold"><Dot tone={toneFor(transaction.status)} />{label(transaction.type)}<span className="ml-2 text-xs font-normal text-sb-mute">{transaction.status==='UNKNOWN'?'Awaiting confirmation':transaction.status==='PROCESSING'?'In progress':label(transaction.status)}</span></p><p className="mt-0.5 break-all tabular-nums text-xs text-sb-mute">{formatDate(transaction.createdAt)}{transaction.externalReference ? ` · ${transaction.externalReference}` : ''}</p></div>
             <p className={`shrink-0 tabular-nums text-base font-semibold  ${transaction.type==='DEPOSIT'&&transaction.status==='SUCCEEDED'?'text-sb-win':''}`}>{transaction.type==='WITHDRAWAL'||transaction.type==='REFUND'?'−':transaction.type==='DEPOSIT'&&transaction.status==='SUCCEEDED'?'+':''}{formatMinor(transaction.amountMinor, transaction.currency, transaction.currency===wallet.data?.currency?exponent:undefined)}</p>
           </div>)}
         </div>}
