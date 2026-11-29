@@ -31,7 +31,8 @@ export async function getCatalog({ page, pageSize, search, status, competitionSe
   const where = {
     AND: [
       search ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { externalKey: { contains: search, mode: "insensitive" } }, { id: { equals: search } }] } : {},
-      status && eventStatuses.includes(status) ? { status: { equals: status } } : {},
+      // With no state chosen the list is the working board: games still to be played or in play. Finished and cancelled games have their own tabs, and a search looks through everything.
+      status && eventStatuses.includes(status) ? { status: { equals: status } } : search ? {} : { status: { in: ["SCHEDULED", "LIVE", "SUSPENDED"] } },
     ],
   };
   const competitionWhere = competitionSearch ? { OR: [{ name: { contains: competitionSearch, mode: "insensitive" } }, { id: { equals: competitionSearch } }] } : {};

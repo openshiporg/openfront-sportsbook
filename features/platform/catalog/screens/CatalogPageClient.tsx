@@ -35,7 +35,7 @@ export type CatalogPageData = {
 
 const basePath = "/dashboard/platform/catalog";
 const createMutation = `mutation CreateCatalog($competitionId:ID!,$externalKey:String!,$name:String!,$startAt:String!,$marketDefinition:String!,$selections:String!){createCatalogEvent(competitionId:$competitionId,externalKey:$externalKey,name:$name,startAt:$startAt,marketDefinition:$marketDefinition,selections:$selections)}`;
-const statusOptions = ["LIVE", "SCHEDULED", "SUSPENDED", "ENDED", "CANCELLED"].map((value) => ({ label: value.toLowerCase(), value }));
+const statusOptions = ["LIVE", "SCHEDULED", "SUSPENDED", "ENDED", "CANCELLED"].map((value) => ({ label: value.charAt(0) + value.slice(1).toLowerCase(), value }));
 const stateText = (value: string | null | undefined) => { const text = (value || "unknown").replaceAll("_", " ").toLowerCase(); return text.charAt(0).toUpperCase() + text.slice(1); };
 const inputClass = "h-9 w-full min-w-0 rounded-[4px] border bg-background px-4 text-sm";
 
@@ -54,13 +54,13 @@ export function CatalogPageClient({ data }: { data: CatalogPageData }) {
       title="Events"
       action={<div className="flex min-w-0 flex-wrap items-center gap-2">
         <Track label="Event state">
-          <PillLink size="sm" variant="flat" href={statusHref()} current={!data.status}>All</PillLink>
+          <PillLink size="sm" variant="flat" href={statusHref()} current={!data.status}>{data.search ? "All" : "Current"}</PillLink>
           {statusOptions.map((option) => <PillLink key={option.value} size="sm" variant="flat" href={statusHref(option.value)} current={data.status === option.value}>{option.label}</PillLink>)}
         </Track>
         <ListFilters searchLabel="Search events" searchPlaceholder="Event, key or ID" />
       </div>}
       columns={["Event", "Competition", `Starts (${zoneName(data.timeZone)})`, "State"]}
-      rows={data.rows.map((event) => ({ id: event.id, href: `${basePath}/${event.id}`, status: event.status ?? undefined, cells: [<span key="name">{event.name}<Mono className="mt-1 block break-all text-xs text-muted-foreground">{event.reference}</Mono></span>, event.competition, <Mono key="starts">{event.startsAt}</Mono>, stateText(event.status)] }))}
+      rows={data.rows.map((event) => ({ id: event.id, href: `${basePath}/${event.id}`, status: event.status ?? undefined, cells: [<span key="name">{event.name}</span>, event.competition, <Mono key="starts">{event.startsAt}</Mono>, stateText(event.status)] }))}
       filtered={filtered}
       emptyTitle={filtered ? "No matching events" : "No events"}
       emptyAction={<Track>{filtered ? <PillLink size="sm" href={basePath}>Clear filters</PillLink> : hasCompetitions ? <PillLink size="sm" variant="primary" href="#create-event">Create event</PillLink> : <PillLink size="sm" href="/dashboard/platform/onboarding">Open onboarding</PillLink>}</Track>}
