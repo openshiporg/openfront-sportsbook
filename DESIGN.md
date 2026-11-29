@@ -327,7 +327,7 @@ A row of 2 to 4 readouts between top and bottom rules, separated by 1px vertical
 - **Do** set every head in Antonio 700 uppercase over a 2px ink rule, and everything else in Geist sentence case.
 - **Do** put odds, money, counts and clocks in tabular figures, right-aligned in tables and ledgers.
 - **Do** mark state with the 8px square mark on the title line, and map unknown statuses to grey.
-- **Do** keep "Practice play · no real money" visible in the customer footer on every page, and safer-play links beside account actions.
+- **Do** keep the age line, the problem-gambling helpline and the rules link in the customer footer on every page, and safer-play links beside account actions.
 - **Do** separate with 1px rules and hairline rings; use solid blue bands for the header, footer, coupon band, slip head and quote panel.
 
 ### Don't:

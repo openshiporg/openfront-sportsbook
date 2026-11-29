@@ -3,16 +3,13 @@ import { MutationForm } from "../components/MutationForm";
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { Mono, PillLink, Track } from "../components/kit";
 import { DetailGrid, RecordList, StatusBadge, statusDotTone, WorkflowNote } from "../components/WorkflowUI";
-import { dateTime, jsonText, money, shortId } from "../lib/format";
+import { dateTime, jsonText, money, ruleVersionText, shortId, statusText } from "../lib/format";
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../lib/operator";
 import { betReference, playerDisplay, playerDisplayInclude } from "@/features/sportsbook/domain/references";
 import { projectCashOutState } from "@/features/sportsbook/domain/cashout-economics";
 
-const statusText = (value: unknown) => { const text = String(value || "unknown").replaceAll("_", " ").toLowerCase(); return text[0].toUpperCase() + text.slice(1); };
 const structureLabels: Record<string, string> = { STRAIGHT: "Single", PARLAY: "Parlay", SYSTEM: "System", ROUND_ROBIN: "Round robin", TEASER: "Teaser", EACH_WAY: "Each way" };
 const structureText = (value: unknown) => structureLabels[String(value || "")] || (value ? statusText(value) : "—");
-// House-rule references are stored as `name@version`; staff see the version, not the internal rule key.
-const ruleVersionText = (value: unknown) => { const match = /@(\d+)$/.exec(String(value || "")); return match ? `House rules v${match[1]}` : String(value || "—"); };
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const gateLabels: Record<string, string> = { tenant: "Operator active", player: "Player active", kyc: "Identity verified", geo: "Location confirmed", selfExclusion: "Not self-excluded", rg: "Within safer-play limits", responsibleGamingLimit: "Within safer-play limits", affordability: "Affordability", market: "Market open", price: "Price current", priceFreshness: "Price current", funds: "Funds available", riskLimits: "Within risk limits", liability: "Within liability limit", quoteExpiry: "Quote not expired", provenance: "Operator licence and channel" };
 const gateLabel = (key: string) => gateLabels[key] || statusText(key.replace(/([a-z])([A-Z])/g, "$1_$2"));

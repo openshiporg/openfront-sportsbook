@@ -11,7 +11,7 @@ web
 ## Users
 
 - **Sportsbook operators** (inferred): traders pricing and suspending markets, risk and limits staff, result approvers and graders, settlement and finance, responsible-gaming, compliance and support teams. MFA-verified sessions.
-- **Customers** (inferred): practice-play bettors browsing sports and events, building a betslip, and managing account, wallet, limits and bet history.
+- **Customers** (inferred): bettors browsing sports and events, building a betslip, and managing account, wallet, limits and bet history.
 
 ## Product Purpose
 

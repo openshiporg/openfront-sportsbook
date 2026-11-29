@@ -3,7 +3,7 @@ import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { betReference } from "../../sportsbook/domain/references";
 import { Mono, PillLink, Track } from "../components/kit";
 import { MetricGrid, RecordList, StatusBadge, WorkflowNote } from "../components/WorkflowUI";
-import { dateTime, money, shortId } from "../lib/format";
+import { dateTime, money, shortId, statusText } from "../lib/format";
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../lib/operator";
 import { domainQuery } from "../lib/domain-query";
 import type { FullStraightPlan } from "@/features/sportsbook/settlement/full-straight";
@@ -13,8 +13,12 @@ import { hrefWith, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } fro
 
 /** Plain-language fixes for the settlement refusals an operator can resolve from another desk. */
 const blockerCopy: Record<string, string> = {
-  SETTLEMENT_TAX_POLICY_REQUIRED: "The accepted house rule has no tax policy. Approve a rule with taxPolicy \"NONE\" in Configuration.",
-  ACCEPTED_CURRENCY_EXPONENT_EVIDENCE_REQUIRED: "The accepted house rule has no currencyExponent. Approve a rule with currencyExponent 2 in Configuration.",
+  SETTLEMENT_TAX_POLICY_REQUIRED: "The house rule this bet was accepted under has no tax setting. Approve a house rule with a tax setting in Configuration, then settle again.",
+  ACCEPTED_CURRENCY_EXPONENT_EVIDENCE_REQUIRED: "The house rule this bet was accepted under does not record the currency's decimal places. Approve a house rule that does in Configuration.",
+  ONE_APPROVED_RESULT_REQUIRED: "Waiting for an approved result for this event.",
+  UNSUPPORTED_FULL_STRAIGHT_CONTRACT: "Bets with more than one leg are settled from the bet's own page. Open it to settle.",
+  UNSUPPORTED_FULL_STRAIGHT_STATE_OR_FUNDING: "This bet used a bonus or promotion, or was part cashed out. Open it to settle.",
+  SETTLEMENT_PLAN_UNAVAILABLE: "The settlement plan could not be worked out. Open the bet to see why.",
   ACCEPTED_RULE_APPROVAL_REQUIRED: "The house rule this bet was accepted under was not independently approved.",
   EXACT_SELECTION_GRADE_COVERAGE_REQUIRED: "Grade this selection in Grading first.",
   INDEPENDENT_RESULT_EVIDENCE_REQUIRED: "The result needs an independent approval in Results.",
@@ -64,14 +68,14 @@ export async function SettlementsScreen({ searchParams }: { searchParams?: Platf
   const notReady = readiness.filter(item => !item.plan);
   return <OperatorShell active="Settlement" title="Settlement" tone={ready.length || pendingApprovals ? "wait" : "ok"} meta={`${ready.length} ready · ${notReady.length} not ready · ${pendingApprovals} approvals pending`} tenantName={operator.tenantName}>
     <MetricGrid items={[
-      { label: "Ready", value: ready.length, detail: "Full straight", tone: ready.length ? "wait" : "ok" },
+      { label: "Ready", value: ready.length, detail: "single bets", tone: ready.length ? "wait" : "ok" },
       { label: "Not ready", value: notReady.length, detail: `of ${candidates.length} oldest`, tone: notReady.length ? "alert" : undefined },
       { label: "Resettle approvals", value: pendingApprovals, detail: "pending", tone: pendingApprovals ? "wait" : undefined },
       { label: "Payouts on page", value: payoutSummary, detail: incompletePayout ? "incomplete · not net" : "by currency · not net", tone: incompletePayout ? "alert" : undefined },
     ]} />
     <FullStraightSettlementActions key={`${operator.tenantId}:${operator.userId}`} tenantId={operator.tenantId} actorId={operator.userId} plans={ready} />
-    <RecordList title="Not ready" tone={notReady.length ? "alert" : undefined} columns={["Wager", "Structure", "Blocked by"]} rows={notReady.map(item => ({ id: item.wager.id, href: `/dashboard/platform/settlements/${item.wager.id}`, cells: [<span key="wager"><Mono className="font-medium">{betReference(item.wager.id)}</Mono><span className="block break-all tabular-nums text-xs text-muted-foreground">{item.wager.id}</span></span>, item.wager.structure || "LEGACY", <span key="reason" className="text-xs">{blockerCopy[item.reason ?? ""] ? <>{blockerCopy[item.reason ?? ""]} <Mono className="break-all text-muted-foreground">{item.reason}</Mono></> : <Mono className="break-all">{item.reason}</Mono>}</span>] }))} emptyTitle="No blocked candidates" />
-    <RecordList title="Ledger" columns={["Wager", "Outcome", "Payout", "Version"]} rows={settlements.map((settlement: any) => ({ id: settlement.id, href: settlement.wagerId ? `/dashboard/platform/settlements/${settlement.wagerId}` : undefined, cells: [<span key="wager"><Mono className="font-medium">{settlement.wagerId ? betReference(settlement.wagerId) : shortId(settlement.id)}</Mono>{settlement.wagerId ? <span className="block break-all tabular-nums text-xs text-muted-foreground">{settlement.wagerId}</span> : null}</span>, <StatusBadge key="outcome" value={settlement.outcome} />, <span key="payout"><Mono className="text-foreground">{money(settlement.payoutMinor, settlement.wager?.currency)}</Mono><span className="block text-xs">{dateTime(settlement.createdAt)}</span></span>, <span key="version"><Mono>v{settlement.version}</Mono> · {settlement.reversalOfId ? "correction" : "original"}</span>] }))} emptyTitle="No settlements" emptyAction={<Track><PillLink size="sm" href="/dashboard/platform/results">Open Results</PillLink></Track>} pagination={{ page, pageSize: PLATFORM_PAGE_SIZE, total: settlementTotal, hrefForPage: (next) => hrefWith("/dashboard/platform/settlements", { page: next }) }} />
+    <RecordList title="Not ready" tone={notReady.length ? "alert" : undefined} columns={["Bet", "Type", "Waiting on"]} rows={notReady.map(item => ({ id: item.wager.id, href: `/dashboard/platform/settlements/${item.wager.id}`, cells: [<Mono key="wager" className="font-medium">{betReference(item.wager.id)}</Mono>, statusText(item.wager.structure || "STRAIGHT"), <span key="reason" title={item.reason ?? undefined} className="text-xs">{blockerCopy[item.reason ?? ""] || statusText(item.reason)}</span>] }))} emptyTitle="No blocked candidates" />
+    <RecordList title="Ledger" columns={["Wager", "Outcome", "Payout", "Version"]} rows={settlements.map((settlement: any) => ({ id: settlement.id, href: settlement.wagerId ? `/dashboard/platform/settlements/${settlement.wagerId}` : undefined, cells: [<span key="wager"><Mono className="font-medium">{settlement.wagerId ? betReference(settlement.wagerId) : shortId(settlement.id)}</Mono></span>, <StatusBadge key="outcome" value={settlement.outcome} />, <span key="payout"><Mono className="text-foreground">{money(settlement.payoutMinor, settlement.wager?.currency)}</Mono><span className="block text-xs">{dateTime(settlement.createdAt)}</span></span>, <span key="version"><Mono>v{settlement.version}</Mono> · {settlement.reversalOfId ? "correction" : "original"}</span>] }))} emptyTitle="No settlements" emptyAction={<Track><PillLink size="sm" href="/dashboard/platform/results">Open Results</PillLink></Track>} pagination={{ page, pageSize: PLATFORM_PAGE_SIZE, total: settlementTotal, hrefForPage: (next) => hrefWith("/dashboard/platform/settlements", { page: next }) }} />
     <RecordList title="Runs" tone={failedRuns ? "alert" : undefined} columns={["Event", "Trigger", "Wagers settled", "Started", "Completed"]} rows={runs.map((run: any) => ({ id: run.id, status: run.status ?? undefined, cells: [<span key="event">{run.resultVersion?.event?.name || "Event unavailable"}<span className="block text-xs font-normal text-muted-foreground">result <Mono>v{run.resultVersion?.version ?? "—"}</Mono> · {String(run.status || "unknown").toLowerCase()}</span>{run.status === "FAILED" && run.errorSummary ? <Mono className="block break-all text-xs font-normal text-red-600 dark:text-red-400">{run.errorSummary}</Mono> : null}</span>, String(run.triggerType || "—").replaceAll("_", " ").toLowerCase(), <Mono key="counts">{run.wagersSettled ?? 0} / {run.wagersConsidered ?? 0}</Mono>, dateTime(run.startedAt), dateTime(run.completedAt)] }))} emptyTitle="No settlement runs" />
     <section aria-labelledby="settlement-corrections" className="space-y-3">
       <h2 id="settlement-corrections" className="text-sm font-semibold">Corrections</h2>

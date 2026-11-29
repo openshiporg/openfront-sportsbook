@@ -61,14 +61,14 @@ function PendingApproval({ item }: { item: PendingApprovalItem }) {
   return <article id={`approval-${item.id}`} className="min-w-0 overflow-hidden rounded-[4px] border bg-card text-card-foreground">
     <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 border-b px-4 py-3">
       <div className="min-w-0">
-        <h3 className="break-words font-semibold capitalize"><StatusDot tone={item.self ? 'off' : item.expired ? 'alert' : 'wait'} />{item.title.toLowerCase()}</h3>
+        <h3 className="break-words font-semibold"><StatusDot tone={item.self ? 'off' : item.expired ? 'alert' : 'wait'} />{item.title}</h3>
         <p className="mt-0.5 pl-4 text-xs text-muted-foreground">{item.requester} · {item.requestedAt}{item.self ? ' · your request' : ''}</p>
       </div>
       <StatusBadge value={state} />
     </header>
     <div className="grid min-w-0 gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       <div className="min-w-0 space-y-3">
-        <DetailGrid items={[{ label: 'Expires', value: <Mono>{item.expiresAt}</Mono> }, { label: 'Reason', value: item.reason }, { label: 'Action', value: <span className="break-all tabular-nums text-xs">{item.action}</span> }, { label: 'Fingerprint', value: <code className="break-all tabular-nums text-xs">{item.payloadHash}</code> }]} />
+        <DetailGrid items={[{ label: 'Expires', value: <Mono>{item.expiresAt}</Mono> }, { label: 'Reason', value: item.reason }, { label: 'Fingerprint', value: <code title={item.payloadHash} className="tabular-nums text-xs">{item.payloadHash.slice(0, 12)}…</code> }]} />
         {hasBody ? <div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">Submitted body</p><pre className="mt-1 max-h-80 overflow-auto rounded-[4px] bg-muted p-3 tabular-nums text-xs">{item.body}</pre></div> : <WorkflowNote title="Body not recorded" tone="warning">Reject and ask for resubmission.</WorkflowNote>}
       </div>
       <div className="min-w-0">
@@ -96,10 +96,10 @@ export function ApprovalsPageClient({ data }: { data: ApprovalsPageData }) {
     <RecordList
       title="History"
       action={<ListFilters filters={[{ key: "status", label: "State", options: data.statuses.map((value) => ({ label: value.toLowerCase(), value })) }]} />}
-      columns={['Request', 'Action', 'Actors', 'State']}
+      columns={['Request', 'Requested', 'Actors', 'State']}
       rows={data.history.map((item) => ({ id: item.id, status: item.status ?? undefined, cells: [
-        <span key="request" className="inline-block min-w-0 align-top"><span className="block tabular-nums font-semibold">{item.reference}</span><span className="block break-all tabular-nums text-xs font-normal text-muted-foreground">{item.payloadHash}</span></span>,
-        <div key="action"><p className="max-w-md break-all tabular-nums text-xs">{item.action}</p><p className="text-xs text-muted-foreground">{item.createdAt}</p></div>,
+        <span key="request" className="inline-block min-w-0 align-top"><span className="block font-semibold">{item.action}</span><span title={item.payloadHash} className="block tabular-nums text-xs font-normal text-muted-foreground">{item.reference}</span></span>,
+        <span key="action" className="text-xs">{item.createdAt}</span>,
         <div key="actors"><p>Requester {item.requester}</p><p className="text-xs text-muted-foreground">Approver {item.approver}</p>{item.applied ? <p className="text-xs text-muted-foreground">{item.applied}</p> : null}</div>,
         <span key="state" className="flex flex-wrap gap-2"><StatusBadge value={item.status} />{item.consumed ? <StatusBadge value="APPLIED" /> : item.approvedButExpired ? <StatusBadge value="EXPIRED" /> : null}</span>,
       ] }))}

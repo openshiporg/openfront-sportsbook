@@ -110,3 +110,18 @@ export function shortId(value: string) {
 export function jsonText(value: unknown) {
   return JSON.stringify(value ?? {}, null, 2);
 }
+
+/** House-rule references are stored as `name@version`; staff see the version, not the internal rule key. */
+export const ruleVersionText = (value: unknown) => { const match = /@(\d+)$/.exec(String(value || "")); return match ? `House rules v${match[1]}` : String(value || "—"); };
+
+const approvalNames: Record<string, string> = {
+  APPROVE_RESULT: "Event result", HOUSE_RULE: "House rule", ROLE_GRANT: "Role grant", ROLE_REVOKE: "Role removal", ROLE_DEFINITION: "New role", OPERATOR_ADMISSION: "New staff member",
+  LEGAL_ENTITY: "Legal entity", JURISDICTION_ACTIVATION: "Jurisdiction", FULL_RESETTLEMENT: "Settlement correction", RESETTLE_WAGER: "Settlement correction", CASHOUT_CORRECTION: "Cash-out correction",
+  WEBHOOK_ENDPOINT: "Webhook endpoint", TENANT_CURRENCY: "Currency", TAX_RULE: "Tax rule", SETTING_CHANGE: "Setting change", RETENTION_EXECUTION: "Data retention run", OPERATOR_BRAND: "Brand",
+  LEDGER_ADJUSTMENT: "Wallet adjustment", FEATURE_FLAG: "Feature switch", DISPUTE_RESOLUTION: "Dispute resolution", CORRELATION_RULE: "Related-bets rule", BRAND_LOCALE: "Brand language", ACTIVATE_PROMOTION: "Promotion",
+};
+/** Approval actions are stored as `KIND:reference…`; staff read the kind in plain words. */
+export const approvalTitle = (action: unknown) => { const kind = String(action || "").split(":")[0]; const text = kind.replaceAll("_", " ").toLowerCase(); return approvalNames[kind] || (text ? text[0].toUpperCase() + text.slice(1) : "Request"); };
+
+/** A stored code such as PARTIALLY_CASHED_OUT as sentence-case words. */
+export const statusText = (value: unknown) => { const text = String(value || "unknown").replaceAll("_", " ").toLowerCase(); return text[0].toUpperCase() + text.slice(1); };

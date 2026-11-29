@@ -1,7 +1,7 @@
 'use client';
 
 import { MetricGrid, RecordList, WorkflowNote } from "../../components/WorkflowUI";
-import { Mono, PillLink, StatusDot, Track, type Tone } from "../../components/kit";
+import { Mono, StatusDot, type Tone } from "../../components/kit";
 import { hrefWith } from "../../lib/paging";
 
 export type AuditRow = { id: string; action: string; target: string; actor: string; recorded: string };
@@ -47,7 +47,7 @@ export function AuditPageClient({ data }: { data: AuditPageData }) {
       columns={["Action", "Target", "Actor · reason", "Recorded"]}
       rows={data.rows.map((row) => ({ id: row.id, href: `${basePath}/${row.id}`, cells: [<span key="action" className="break-words">{row.action}</span>, <span key="target" className="break-words tabular-nums text-xs">{row.target}</span>, <span key="actor" className="break-words">{row.actor}</span>, <Mono key="recorded" className="text-xs">{row.recorded}</Mono>] }))}
       emptyTitle="No audit events"
-      emptyAction={<Track><PillLink size="sm" href="/dashboard/platform/approvals">Open approvals</PillLink></Track>} />
+      />
     {data.anchors ? <RecordList title="Anchors"
       tone={data.anchors.rows.some((row) => row.status === "FAILED") ? "alert" : undefined}
       description={[data.anchors.latestAnchoredAt ? `Last anchored ${data.anchors.latestAnchoredAt} · ${data.anchors.latestAnchoredCount ?? "—"} of ${data.total} events` : "", data.anchors.total > data.anchors.rows.length ? `latest ${data.anchors.rows.length} of ${data.anchors.total}` : ""].filter(Boolean).join(" · ") || undefined}
