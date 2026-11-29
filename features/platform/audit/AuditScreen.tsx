@@ -39,7 +39,13 @@ export async function AuditScreen({ searchParams }: { searchParams?: PlatformSea
     latestAnchoredAt: latestAnchored ? dateTime(latestAnchored.anchoredAt) : null,
     sinceLastAnchor: latestAnchored && latestAnchored.eventCount !== null ? Math.max(0, total - latestAnchored.eventCount) : null,
   } : null;
+  // Staff read names and plain words; the stored action code and ids stay on the record's own page.
+  const staffIds = [...new Set(events.flatMap((event) => [event.actorId, event.targetId]).filter((id): id is string => Boolean(id)))];
+  const staff = staffIds.length ? await keystoneContext.prisma.user.findMany({ where: { tenantId: operator.tenantId, id: { in: staffIds } }, select: { id: true, name: true } }) : [];
+  const staffNames = new Map<string, string>(staff.map((user: { id: string; name: string | null }) => [user.id, user.name || ""]));
+  const actionText = (value: unknown) => { const words = String(value || "").split(".").pop()!.replaceAll("_", " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/\bmfa\b/, "two-step code").replace(/\bkyc\b/, "identity check"); return words ? words[0].toUpperCase() + words.slice(1) : "—"; };
+  const targetText = (value: string) => value === "User" ? "Staff member" : value.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()).replace(/ ([A-Z])/g, (_m, c) => " " + c.toLowerCase());
   return <OperatorShell active="Audit" eyebrow="Audit evidence" title="Audit trail" tone={chainIssues ? "alert" : "ok"} meta={`${chainIssues ? `${chainIssues} chain issues` : "Chain intact"} · ${total} events · page ${page}`} tenantName={operator.tenantName}>
-    <AuditPageClient data={{ rows: events.map((event) => ({ id: event.id, action: event.action || "—", target: `${event.targetType || "—"} · ${shortId(event.targetId || "")}`, actor: `${shortId(event.actorId || "")} · ${event.reason || "No reason"}`, recorded: dateTime(event.createdAt) })), page, pageSize: PLATFORM_PAGE_SIZE, total, operatorEvents, workerEvents, brokenPointers, forks, anchors }} />
+    <AuditPageClient data={{ rows: events.map((event) => ({ id: event.id, action: actionText(event.action), target: `${event.targetType ? targetText(event.targetType) : "—"}${staffNames.get(event.targetId || "") ? ` · ${staffNames.get(event.targetId || "")}` : event.targetId ? ` · ${shortId(event.targetId)}` : ""}`, actor: `${staffNames.get(event.actorId || "") || (event.actorId ? shortId(event.actorId) : "System")} · ${event.reason || "No reason given"}`, recorded: dateTime(event.createdAt) })), page, pageSize: PLATFORM_PAGE_SIZE, total, operatorEvents, workerEvents, brokenPointers, forks, anchors }} />
   </OperatorShell>;
 }

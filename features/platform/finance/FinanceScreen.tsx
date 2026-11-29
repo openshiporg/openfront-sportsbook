@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { MutationForm } from "../components/MutationForm";
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { ReadFailed } from "../components/ReadFailed";
-import { dateTime, displayTimeZone, money, moneyTotals, shortId } from "../lib/format";
+import { statusText, dateTime, displayTimeZone, money, moneyTotals, shortId } from "../lib/format";
 import { getOperatorContext, notFoundWhenForbidden } from "../lib/operator";
 import { playerLabels, playerLabelText } from "../lib/players";
 import { pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from "../lib/paging";
@@ -38,7 +38,7 @@ export async function FinanceScreen({ searchParams }: { searchParams?: PlatformS
   ]);
   const available = cash.totals;
   const unprojected = cash.accounts - cash.projected;
-  const journalRows = data.journals.map((journal) => { const sides = journalSides(sidesByJournal.get(journal.id) ?? []); return { id: journal.id, reference: shortId(journal.id), effectiveAt: dateTime(journal.effectiveAt), type: journal.type || "—", amounts: [...sides.entries()].map(([currency, side]) => `${money(side.debit, currency || null)} / ${money(side.credit, currency || null)}`).join(" · ") || "No entries", state: journalIsBalanced(sides) ? journal.status || "UNKNOWN" : "UNBALANCED", balanced: journalIsBalanced(sides) }; });
+  const journalRows = data.journals.map((journal) => { const sides = journalSides(sidesByJournal.get(journal.id) ?? []); return { id: journal.id, reference: shortId(journal.id), effectiveAt: dateTime(journal.effectiveAt), type: journal.type ? statusText(journal.type) : "—", amounts: [...sides.entries()].map(([currency, side]) => `${money(side.debit, currency || null)} / ${money(side.credit, currency || null)}`).join(" · ") || "No entries", state: journalIsBalanced(sides) ? journal.status || "UNKNOWN" : "UNBALANCED", balanced: journalIsBalanced(sides) }; });
   const canFinance = operator.capabilities.canManageFinance;
   const forms = <div className="grid gap-4 xl:grid-cols-2">
       <MutationForm title="Run ledger reconciliation" mutation={reconMutation} fields={[{ name: "type", label: "Control", type: "select", options: [{ label: "Journal balance", value: "JOURNAL_BALANCE" }, { label: "Daily close", value: "DAILY_CLOSE" }] }, { name: "windowFrom", label: `From (${displayTimeZone()})`, type: "datetime-local" }, { name: "windowTo", label: `To (${displayTimeZone()})`, type: "datetime-local", help: "No DST-gap times; repeated DST times need an offset" }]} submitLabel="Run reconciliation" successMessage="Reconciliation run completed." disabledReason={canFinance ? undefined : "Your role does not include finance capability."} /></div>;

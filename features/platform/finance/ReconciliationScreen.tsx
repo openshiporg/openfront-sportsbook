@@ -3,7 +3,7 @@ import { ExternalGateNotice, OperatorShell, TenantRequired } from '../components
 import { MutationForm } from '../components/MutationForm'
 import { ReadFailed } from '../components/ReadFailed'
 import { WorkflowNote } from '../components/WorkflowUI'
-import { dateTime, money, moneyTotals, shortId } from '../lib/format'
+import { statusText, dateTime, money, moneyTotals, shortId } from '../lib/format'
 import { playerLabels, playerLabelText } from '../lib/players'
 import { betReference } from '../../sportsbook/domain/references'
 import { searchFrom } from '../lib/graphql'
@@ -45,7 +45,7 @@ export async function ReconciliationScreen({ searchParams }: { searchParams?: Pl
     accounts: data.accounts.map((item) => ({ id: item.id, reference: item.accountReference || '—', shortId: shortId(item.id), classification: item.classification || '—', currency: item.currency || '—', status: item.status })),
     controls: data.controls.map((item) => ({ id: item.id, reference: shortId(item.id), account: item.safeguardingAccount?.accountReference || '—', asOf: dateTime(item.asOf), difference: money(item.differenceMinor, item.safeguardingAccount?.currency), status: item.status })),
     controlPage: { ...controls, total: data.controlTotal },
-    adjustments: data.adjustments.map((item) => { const wagerId = item.evidence && typeof item.evidence === 'object' && typeof (item.evidence as { wagerId?: unknown }).wagerId === 'string' ? (item.evidence as { wagerId: string }).wagerId : null; return { id: item.id, reference: wagerId ? `${betReference(wagerId)} · ${shortId(item.id)}` : shortId(item.id), account: item.account?.key ? `${item.account.key}${item.account.player?.id ? ` · ${playerLabelText(adjustmentPlayers.get(item.account.player.id))}` : ''}` : '—', amount: `${item.direction || '—'} ${money(item.amountMinor, item.currency)}`, reason: item.reasonCode || '—', createdAt: dateTime(item.createdAt), status: item.status, journal: item.journalTransaction ? shortId(item.journalTransaction.id) : null }; }),
+    adjustments: data.adjustments.map((item) => { const wagerId = item.evidence && typeof item.evidence === 'object' && typeof (item.evidence as { wagerId?: unknown }).wagerId === 'string' ? (item.evidence as { wagerId: string }).wagerId : null; return { id: item.id, reference: wagerId ? `${betReference(wagerId)} · ${shortId(item.id)}` : shortId(item.id), account: item.account?.key ? `${statusText(item.account.key)}${item.account.player?.id ? ` · ${playerLabelText(adjustmentPlayers.get(item.account.player.id))}` : ''}` : '—', amount: `${item.direction ? statusText(item.direction) : '—'} ${money(item.amountMinor, item.currency)}`, reason: item.reasonCode ? statusText(item.reasonCode) : '—', createdAt: dateTime(item.createdAt), status: item.status, journal: item.journalTransaction ? shortId(item.journalTransaction.id) : null }; }),
     adjustmentPage: { ...adjustments, total: data.adjustmentTotal },
   }}/>, { tone: data.openItems || data.shortfalls ? 'alert' : 'ok', meta: `${data.openItems} open items · ${data.shortfalls} shortfalls · ${data.pendingAdjustments} pending adjustments` })
 }
