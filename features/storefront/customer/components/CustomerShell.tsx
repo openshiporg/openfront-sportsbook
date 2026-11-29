@@ -66,7 +66,7 @@ export function CustomerShell({
   }
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-sb-paper text-sb-ink">
+    <div className="sportsbook-store flex min-h-screen flex-col overflow-x-clip bg-sb-paper text-sb-ink">
       <a href="#main-content" className="sr-only z-50 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-sb-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content
       </a>
