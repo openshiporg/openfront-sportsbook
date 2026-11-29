@@ -117,7 +117,7 @@ export const ruleVersionText = (value: unknown) => { const match = /@(\d+)$/.exe
 const approvalNames: Record<string, string> = {
   APPROVE_RESULT: "Event result", HOUSE_RULE: "House rule", ROLE_GRANT: "Role grant", ROLE_REVOKE: "Role removal", ROLE_DEFINITION: "New role", OPERATOR_ADMISSION: "New staff member",
   LEGAL_ENTITY: "Legal entity", JURISDICTION_ACTIVATION: "Jurisdiction", FULL_RESETTLEMENT: "Settlement correction", RESETTLE_WAGER: "Settlement correction", CASHOUT_CORRECTION: "Cash-out correction",
-  WEBHOOK_ENDPOINT: "Webhook endpoint", TENANT_CURRENCY: "Currency", TAX_RULE: "Tax rule", SETTING_CHANGE: "Setting change", RETENTION_EXECUTION: "Data retention run", OPERATOR_BRAND: "Brand",
+  WEBHOOK_ENDPOINT: "Webhook endpoint", TENANT_CURRENCY: "Currency", TAX_RULE: "Tax rule", SETTING_CHANGE: "Setting change", RETENTION_EXECUTION: "Data retention run", DATA_EXPORT: "Data export", OPERATOR_BRAND: "Brand",
   LEDGER_ADJUSTMENT: "Wallet adjustment", FEATURE_FLAG: "Feature switch", DISPUTE_RESOLUTION: "Dispute resolution", CORRELATION_RULE: "Related-bets rule", BRAND_LOCALE: "Brand language", ACTIVATE_PROMOTION: "Promotion",
 };
 /** Approval actions are stored as `KIND:reference…`; staff read the kind in plain words. */

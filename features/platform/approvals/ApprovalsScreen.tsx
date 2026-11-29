@@ -1,4 +1,5 @@
 import { OperatorShell, TenantRequired } from '../components/OperatorShell'
+import { EXPORT_NAMES, type ExportType } from '../../sportsbook/operations/data-export'
 import { approvalTitle, dateTime, jsonText, shortId, statusText } from '../lib/format'
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from '../lib/operator'
 import { allowedParam, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from '../lib/paging'
@@ -44,6 +45,8 @@ export async function ApprovalsScreen({ searchParams }: { searchParams?: Platfor
   const resultEventIds = [...new Set(inbox.pending.map((item: any) => item.requestPayload?.result?.eventId).filter((id: unknown): id is string => typeof id === 'string' && id.length > 0))]
   const resultEvents = resultEventIds.length ? await prisma.event.findMany({ where: { tenantId: operator.tenantId, id: { in: resultEventIds } }, select: { id: true, name: true, from_Market_event: { select: { id: true, definitionKey: true, parameters: true, from_Selection_market: { select: { key: true, label: true } } } } } }) : []
   const summaryFor = (item: any): string[] | null => {
+    const exported = String(item.action || '').startsWith('DATA_EXPORT:') ? item.requestPayload : null
+    if (exported?.scope?.from && exported?.scope?.to) return [`Export: ${EXPORT_NAMES[exported.type as ExportType] ?? statusText(exported.type)}`, `Records from ${dateTime(exported.scope.from)} to ${dateTime(exported.scope.to)}`, `Sensitivity: ${statusText(exported.classification).toLowerCase()}. The requester can download the file as CSV for 7 days after it is built.`]
     const result = item.requestPayload?.result
     const event: any = result ? resultEvents.find((entry: any) => entry.id === result.eventId) : null
     if (!event || !Array.isArray(result.selections)) return null
