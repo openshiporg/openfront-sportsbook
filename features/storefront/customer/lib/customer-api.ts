@@ -141,7 +141,8 @@ const gcd = (a: bigint, b: bigint): bigint => b === 0n ? a : gcd(b, a % b)
  */
 export function formatOdds(decimalOdds: string, format = displayPreferences.oddsFormat) {
   if (!/^\d+(\.\d+)?$/.test(decimalOdds)) return decimalOdds || '—'
-  if (format === 'DECIMAL') return decimalOdds
+  // Decimal prices always show at least two places, so 2.1 and 2.10 never appear side by side for the same price.
+  if (format === 'DECIMAL') { const [units, places = ''] = decimalOdds.split('.'); return `${units}.${places.padEnd(2, '0')}` }
   const [whole, fraction = ''] = decimalOdds.split('.')
   const scale = 10n ** BigInt(fraction.length)
   const scaled = BigInt(whole) * scale + BigInt(fraction || '0')

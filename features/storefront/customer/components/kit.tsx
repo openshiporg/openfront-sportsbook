@@ -136,4 +136,5 @@ export function Ledger({ rows, className }: { rows: Array<[ReactNode, ReactNode]
 
 export const fieldClass = 'min-h-11 w-full min-w-0 rounded-xl border border-sb-ink/25 bg-sb-card px-3 text-base text-sb-ink md:text-sm placeholder:text-sb-mute/70 focus-visible:border-sb-brand disabled:opacity-60'
 export const labelClass = 'grid min-w-0 gap-1.5 text-xs font-semibold text-sb-mute'
-export const checkClass = 'mt-0.5 size-5 min-w-5 accent-[#1f6b35]'
+// A 44px tap area drawn as a 20px box: negative margins keep the row layout the same as a 20px checkbox.
+export const checkClass = '-mx-3 -mb-3 -mt-2.5 size-11 shrink-0 cursor-pointer appearance-none rounded-lg bg-[url(/check-off.svg)] bg-center bg-no-repeat checked:bg-[url(/check-on.svg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f6b35] disabled:cursor-not-allowed disabled:opacity-50'

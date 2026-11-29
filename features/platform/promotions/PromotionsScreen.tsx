@@ -79,7 +79,7 @@ export async function PromotionsScreen({ searchParams }: { searchParams?: Platfo
         <span key="id"><span className="font-semibold">{item.name}</span><span className="block break-all tabular-nums text-xs font-normal text-muted-foreground">{shortId(item.id)} · {item.termsHash}</span></span>,
         <Mono key="window" className="text-xs">{dateTime(item.startsAt)} → {dateTime(item.endsAt)}</Mono>,
         budget
-          ? <span key="budget"><Mono>{money(budget.awardedMinor, item.currency)} / {money(budget.allocatedMinor, item.currency)}</Mono><Link href={hrefWith('/dashboard/platform/promotions', { campaign: item.id }) + '#budget-history'} className="mt-1 block text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground">History</Link></span>
+          ? <span key="budget"><Mono>{money(budget.awardedMinor, item.currency)} / {money(budget.allocatedMinor, item.currency)}</Mono><Link href={hrefWith('/dashboard/platform/promotions', { campaign: item.id }) + '#budget-history'} className="mt-1 flex items-center text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground max-md:min-h-11">Budget history</Link></span>
           : 'No budget',
         <StatusBadge key="status" value={item.status} />,
       ],

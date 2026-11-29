@@ -132,7 +132,7 @@ export async function createCombinationQuote(prisma: PrismaClient, actor: Custom
   const stakeMinor = positiveStake(input.stakeMinor)
   const currency = actor.currency ?? 'USD'
   const policy = await resolveCustomerPolicy(prisma, actor.tenantId)
-  if (stakeMinor > policy.maxStakeMinor) throw new CustomerError('MAX_STAKE_EXCEEDED', 422)
+  if (stakeMinor > policy.maxStakeMinor) throw new CustomerError('MAX_STAKE_EXCEEDED', 422, { maxStakeMinor: String(policy.maxStakeMinor) })
   const priceChangeConsent = parsePriceConsent(input.priceChangeConsent)
   const candidates: Awaited<ReturnType<typeof loadQuoteCandidate>>[] = []
   for (let index = 0; index < selectionIds.length; index++) candidates.push(await loadQuoteCandidate(prisma, actor.tenantId, selectionIds[index]))
