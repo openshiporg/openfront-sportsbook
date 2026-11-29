@@ -1,5 +1,5 @@
 import { OperatorShell, TenantRequired } from '../components/OperatorShell'
-import { approvalTitle, dateTime, jsonText, shortId } from '../lib/format'
+import { approvalTitle, dateTime, jsonText, shortId, statusText } from '../lib/format'
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from '../lib/operator'
 import { allowedParam, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from '../lib/paging'
 import { ApprovalsPageClient } from './screens/ApprovalsPageClient'
@@ -40,11 +40,25 @@ export async function ApprovalsScreen({ searchParams }: { searchParams?: Platfor
   if (!operator) await notFoundWhenForbidden();
   if (!operator) return <OperatorShell active="Approvals" eyebrow="Independent control" title="Approval inbox"><TenantRequired /></OperatorShell>
   const inbox = await getApprovalInbox(operator.tenantId, pendingPage, historyPage, status)
+  // Result requests: the approver reads the event and each outcome in words; the exact record stays below it.
+  const resultEventIds = [...new Set(inbox.pending.map((item: any) => item.requestPayload?.result?.eventId).filter((id: unknown): id is string => typeof id === 'string' && id.length > 0))]
+  const resultEvents = resultEventIds.length ? await prisma.event.findMany({ where: { tenantId: operator.tenantId, id: { in: resultEventIds } }, select: { id: true, name: true, from_Market_event: { select: { id: true, definitionKey: true, parameters: true, from_Selection_market: { select: { key: true, label: true } } } } } }) : []
+  const summaryFor = (item: any): string[] | null => {
+    const result = item.requestPayload?.result
+    const event: any = result ? resultEvents.find((entry: any) => entry.id === result.eventId) : null
+    if (!event || !Array.isArray(result.selections)) return null
+    return [event.name, ...result.selections.map((row: any) => {
+      const market = event.from_Market_event.find((entry: any) => entry.id === row.marketKey)
+      const marketName = market ? (typeof market.parameters === 'object' && market.parameters?.name ? String(market.parameters.name) : statusText(String(market.definitionKey).replaceAll('-', '_'))) : 'Market'
+      const selection = market?.from_Selection_market.find((entry: any) => entry.key === row.selectionKey)
+      return `${marketName} · ${selection?.label || row.selectionKey}: ${statusText(row.outcome)}${row.factorNumerator ? ` ${row.factorNumerator}/${row.factorDenominator}` : ''}`
+    })]
+  }
   const actorName = (id: string) => inbox.actors.find((actor: any) => actor.id === id)?.name ?? shortId(id)
   const now = new Date()
   return <OperatorShell active="Approvals" eyebrow="Independent control" title="Approval inbox" tone={inbox.pendingTotal > 0 ? 'wait' : 'ok'} meta={`${inbox.pendingTotal} pending · ${inbox.historyTotal} in history`} tenantName={operator.tenantName}>
     <ApprovalsPageClient data={{
-      pending: inbox.pending.map((item: any) => ({ id: item.id, title: approvalTitle(item.action), action: String(item.action), status: item.status, expired: Boolean(item.expiresAt && new Date(item.expiresAt) <= now), requester: actorName(item.requesterId), requestedAt: dateTime(item.createdAt), expiresAt: item.expiresAt ? dateTime(item.expiresAt) : 'Not recorded', reason: item.reason || '—', payloadHash: item.payloadHash, body: item.requestPayload !== null && item.requestPayload !== undefined ? jsonText(item.requestPayload) : null, self: item.requesterId === operator.userId })),
+      pending: inbox.pending.map((item: any) => ({ id: item.id, title: approvalTitle(item.action), action: String(item.action), status: item.status, expired: Boolean(item.expiresAt && new Date(item.expiresAt) <= now), requester: actorName(item.requesterId), requestedAt: dateTime(item.createdAt), expiresAt: item.expiresAt ? dateTime(item.expiresAt) : 'Not recorded', reason: item.reason || '—', payloadHash: item.payloadHash, body: item.requestPayload !== null && item.requestPayload !== undefined ? jsonText(item.requestPayload) : null, summary: summaryFor(item), self: item.requesterId === operator.userId })),
       pendingTotal: inbox.pendingTotal, pendingPage,
       history: inbox.history.map((item: any) => ({ id: item.id, reference: shortId(item.id), payloadHash: item.payloadHash, action: approvalTitle(item.action), createdAt: dateTime(item.createdAt), requester: actorName(item.requesterId), approver: item.approverId ? actorName(item.approverId) : '—', applied: item.consumedAt ? `Applied by ${actorName(item.consumedById)} · ${dateTime(item.consumedAt)}` : null, status: item.status, consumed: Boolean(item.consumedAt), approvedButExpired: item.status === 'APPROVED' && Boolean(item.expiresAt && new Date(item.expiresAt) <= now) })),
       historyTotal: inbox.historyTotal, historyPage, status, pageSize: PLATFORM_PAGE_SIZE,

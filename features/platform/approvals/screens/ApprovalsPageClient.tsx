@@ -19,6 +19,8 @@ export type PendingApprovalItem = {
   payloadHash: string;
   /** Exact submitted body as formatted JSON, or null when it was never recorded. */
   body: string | null;
+  /** Result requests in words: the event name, then one line per outcome. */
+  summary: string[] | null;
   self: boolean;
 };
 
@@ -69,10 +71,11 @@ function PendingApproval({ item }: { item: PendingApprovalItem }) {
     <div className="grid min-w-0 gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       <div className="min-w-0 space-y-3">
         <DetailGrid items={[{ label: 'Expires', value: <Mono>{item.expiresAt}</Mono> }, { label: 'Reason', value: item.reason }, { label: 'Fingerprint', value: <code title={item.payloadHash} className="tabular-nums text-xs">{item.payloadHash.slice(0, 12)}…</code> }]} />
-        {hasBody ? <div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">Submitted body</p><pre className="mt-1 max-h-80 overflow-auto rounded-[4px] bg-muted p-3 tabular-nums text-xs">{item.body}</pre></div> : <WorkflowNote title="Body not recorded" tone="warning">Reject and ask for resubmission.</WorkflowNote>}
+        {item.summary ? <div className="min-w-0 rounded-[4px] border px-3 py-2.5 text-sm"><p className="font-semibold">{item.summary[0]}</p><ul className="mt-1.5 space-y-1">{item.summary.slice(1).map((line) => <li key={line}>{line}</li>)}</ul></div> : null}
+        {hasBody ? <details className="min-w-0" open={!item.summary}><summary className="cursor-pointer text-xs font-medium text-muted-foreground">Exact record submitted</summary><pre className="mt-1 max-h-80 overflow-auto rounded-[4px] bg-muted p-3 tabular-nums text-xs">{item.body}</pre></details> : <WorkflowNote title="Body not recorded" tone="warning">Reject and ask for resubmission.</WorkflowNote>}
       </div>
       <div className="min-w-0">
-    <MutationForm compact requireReview title="Decision" mutation={decideMutation} fields={[{ name: 'approvalId', label: 'Approval', type: 'hidden', defaultValue: item.id }, { name: 'payloadHash', label: 'Fingerprint', type: 'hidden', defaultValue: item.payloadHash }, { name: 'approve', label: 'Decision', type: 'select', transform: 'boolean', options: hasBody ? [{ label: 'Approve this exact body', value: 'true' }, { label: 'Reject', value: 'false' }] : [{ label: 'Reject', value: 'false' }] }, { name: 'reason', label: 'Decision reason', type: 'textarea', placeholder: 'What you reviewed and why' }]} submitLabel="Record independent decision" successMessage="Decision recorded." disabledReason={item.self ? 'Your request. Another approver must decide.' : item.expired ? 'Expired. Ask for resubmission.' : undefined} />
+    <MutationForm compact requireReview title="Decision" mutation={decideMutation} fields={[{ name: 'approvalId', label: 'Approval', type: 'hidden', defaultValue: item.id }, { name: 'payloadHash', label: 'Fingerprint', type: 'hidden', defaultValue: item.payloadHash }, { name: 'approve', label: 'Decision', type: 'select', transform: 'boolean', options: hasBody ? [{ label: 'Approve', value: 'true' }, { label: 'Reject', value: 'false' }] : [{ label: 'Reject', value: 'false' }] }, { name: 'reason', label: 'Decision reason', type: 'textarea', placeholder: 'What you reviewed and why' }]} submitLabel="Record independent decision" successMessage="Decision recorded." disabledReason={item.self ? 'Your request. Another approver must decide.' : item.expired ? 'Expired. Ask for resubmission.' : undefined} />
       </div>
     </div>
   </article>;

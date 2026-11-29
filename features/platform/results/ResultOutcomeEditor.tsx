@@ -50,7 +50,7 @@ export function ResultOutcomeEditor({ eventId, eventLabel, markets, mutation, di
               const id = `${market.id}\u0000${selection.key}`;
               const fact = facts[id];
               return <div key={id} className="flex min-w-0 flex-wrap items-end justify-between gap-2 text-sm">
-                <p className="min-w-0 flex-1 basis-40 break-words font-medium"><StatusDot tone={fact?.outcome ? "ok" : "wait"} />{selection.label} <Mono className="break-all text-xs font-normal text-muted-foreground">{selection.key}</Mono></p>
+                <p className="min-w-0 flex-1 basis-40 break-words font-medium"><StatusDot tone={fact?.outcome ? "ok" : "wait"} />{selection.label}</p>
                 <Track label={`Outcome for ${selection.label}`}>
                   {OUTCOMES.map((outcome) => <Pill key={outcome} size="sm" variant="flat" aria-pressed={fact?.outcome === outcome} onClick={() => update(id, { outcome: fact?.outcome === outcome ? "" : outcome })}>{outcome.replace("_", " ").toLowerCase()}</Pill>)}
                 </Track>
@@ -65,6 +65,6 @@ export function ResultOutcomeEditor({ eventId, eventLabel, markets, mutation, di
         </fieldset>)}
       </div>
     </section>
-    <MutationForm title="Enter pending result" mutation={mutation} fields={[{ name: "eventId", label: "Event", type: "hidden", defaultValue: eventId }, { name: "payload", label: "Canonical result", type: "hidden", defaultValue: payload }]} submitLabel="Enter pending result" successMessage="Pending result version entered." disabledReason={disabledReason ?? (rows.length === 0 ? "No selections to result." : missing.length ? `${missing.length} selection(s) need a valid outcome.` : undefined)} />
+    <MutationForm title="Save result" mutation={mutation} fields={[{ name: "eventId", label: "Event", type: "hidden", defaultValue: eventId }, { name: "payload", label: "Canonical result", type: "hidden", defaultValue: payload }]} submitLabel="Save result for approval" successMessage="Result saved. Now request approval below." disabledReason={disabledReason ?? (rows.length === 0 ? "No selections to result." : missing.length ? `Set an outcome for ${missing.length} more selection${missing.length === 1 ? "" : "s"}.` : undefined)} />
   </div>;
 }
