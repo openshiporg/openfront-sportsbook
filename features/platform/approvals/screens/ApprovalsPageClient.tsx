@@ -50,6 +50,8 @@ export type ApprovalsPageData = {
   approved: number;
   rejected: number;
   selfDecisions: number;
+  /** False for staff who can follow requests but not decide them. */
+  canDecide: boolean;
   statuses: readonly string[];
 };
 
@@ -57,7 +59,7 @@ const basePath = "/dashboard/platform/approvals";
 const decideMutation = `mutation($approvalId:ID!,$approve:Boolean!,$reason:String!,$payloadHash:String){decideSensitiveApproval(approvalId:$approvalId,approve:$approve,reason:$reason,payloadHash:$payloadHash)}`;
 
 /** Immutable review of one pending request: who asked, what effect, until when, and the exact submitted body. */
-function PendingApproval({ item }: { item: PendingApprovalItem }) {
+function PendingApproval({ item, canDecide }: { item: PendingApprovalItem; canDecide: boolean }) {
   const hasBody = item.body !== null;
   const state = item.expired ? 'EXPIRED' : item.status;
   return <article id={`approval-${item.id}`} className="min-w-0 overflow-hidden rounded-[4px] border bg-card text-card-foreground">
@@ -75,7 +77,7 @@ function PendingApproval({ item }: { item: PendingApprovalItem }) {
         {hasBody ? <details className="min-w-0" open={!item.summary}><summary className="cursor-pointer text-xs font-medium text-muted-foreground">Exact record submitted</summary><pre className="mt-1 max-h-80 overflow-auto rounded-[4px] bg-muted p-3 tabular-nums text-xs">{item.body}</pre></details> : <WorkflowNote title="Body not recorded" tone="warning">Reject and ask for resubmission.</WorkflowNote>}
       </div>
       <div className="min-w-0">
-    <MutationForm compact requireReview title="Decision" mutation={decideMutation} fields={[{ name: 'approvalId', label: 'Approval', type: 'hidden', defaultValue: item.id }, { name: 'payloadHash', label: 'Fingerprint', type: 'hidden', defaultValue: item.payloadHash }, { name: 'approve', label: 'Decision', type: 'select', transform: 'boolean', options: hasBody ? [{ label: 'Approve', value: 'true' }, { label: 'Reject', value: 'false' }] : [{ label: 'Reject', value: 'false' }] }, { name: 'reason', label: 'Decision reason', type: 'textarea', placeholder: 'What you reviewed and why' }]} submitLabel="Record independent decision" successMessage="Decision recorded." disabledReason={item.self ? 'Your request. Another approver must decide.' : item.expired ? 'Expired. Ask for resubmission.' : undefined} />
+    <MutationForm compact requireReview title="Decision" mutation={decideMutation} fields={[{ name: 'approvalId', label: 'Approval', type: 'hidden', defaultValue: item.id }, { name: 'payloadHash', label: 'Fingerprint', type: 'hidden', defaultValue: item.payloadHash }, { name: 'approve', label: 'Decision', type: 'select', transform: 'boolean', options: hasBody ? [{ label: 'Approve', value: 'true' }, { label: 'Reject', value: 'false' }] : [{ label: 'Reject', value: 'false' }] }, { name: 'reason', label: 'Decision reason', type: 'textarea', placeholder: 'What you reviewed and why' }]} submitLabel="Record independent decision" successMessage="Decision recorded." disabledReason={!canDecide ? 'Waiting for an approver. Your role can follow requests but not decide them.' : item.self ? 'Your request. Another approver must decide.' : item.expired ? 'Expired. Ask for resubmission.' : undefined} />
       </div>
     </div>
   </article>;
@@ -87,7 +89,7 @@ export function ApprovalsPageClient({ data }: { data: ApprovalsPageData }) {
   return <>
     <section className="space-y-3" aria-labelledby="pending-approvals">
       <h2 id="pending-approvals" className="text-sm font-semibold"><StatusDot tone={data.pendingTotal > 0 ? 'wait' : 'ok'} />Awaiting decision<span className="ml-2 tabular-nums text-xs font-normal  text-muted-foreground">{data.pendingTotal}</span></h2>
-      {data.pending.length === 0 ? <div className="rounded-[4px] border bg-card"><EmptyState title="No pending requests" action={<Track><PillLink size="sm" href="/dashboard/platform/audit">Audit log</PillLink></Track>} /></div> : data.pending.map((item) => <PendingApproval key={item.id} item={item} />)}
+      {data.pending.length === 0 ? <div className="rounded-[4px] border bg-card"><EmptyState title="No pending requests" action={<Track><PillLink size="sm" href="/dashboard/platform/audit">Audit log</PillLink></Track>} /></div> : data.pending.map((item) => <PendingApproval key={item.id} item={item} canDecide={data.canDecide} />)}
       {pendingPages > 1 ? <nav aria-label="Pending request pages" className="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border bg-card px-4 py-2.5"><Track>{data.pendingPage > 1 ? <PillLink size="sm" href={hrefWith(basePath, { ...params, ppage: data.pendingPage - 1 })}>Previous</PillLink> : <span aria-disabled="true" className="inline-flex h-8 items-center px-3 text-xs text-muted-foreground/60">Previous</span>}{data.pendingPage < pendingPages ? <PillLink size="sm" href={hrefWith(basePath, { ...params, ppage: data.pendingPage + 1 })}>Next</PillLink> : <span aria-disabled="true" className="inline-flex h-8 items-center px-3 text-xs text-muted-foreground/60">Next</span>}</Track><Mono className="text-xs text-muted-foreground">{data.pendingPage} / {pendingPages}</Mono></nav> : null}
     </section>
     <MetricGrid items={[

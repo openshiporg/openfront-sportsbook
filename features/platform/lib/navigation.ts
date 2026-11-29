@@ -54,7 +54,7 @@ export const platformNavItems: PlatformNavItem[] = [
   { title: 'Settings', href: '/platform/settings', capabilities: ['canManageSportsbook'], color: 'slate', description: 'Storefront branding and policy settings.', icon: Settings, group: 'standalone' },
   { title: 'Roles', href: '/platform/roles', capabilities: ['canManageRoles', 'canManagePeople'], color: 'violet', description: 'Operator roles, permissions and role assignments.', icon: ShieldCheck, group: 'standalone' },
   { title: 'Operator security', href: '/platform/security', color: 'violet', description: 'Two-factor authentication for your operator account.', icon: ShieldCheck, group: 'standalone' },
-  { title: 'Approval inbox', href: '/platform/approvals', capabilities: ['canApproveSensitiveActions'], color: 'amber', description: 'Approve or reject requests from other operators.', icon: ShieldCheck, group: 'standalone' },
+  { title: 'Approval inbox', href: '/platform/approvals', capabilities: ['canApproveSensitiveActions', 'canManageRoles'], color: 'amber', description: 'Requests waiting for a second person, and what was decided.', icon: ShieldCheck, group: 'standalone' },
   { title: 'Audit', href: '/platform/audit', capabilities: ['canReadAudit'], color: 'slate', description: 'History of privileged operator actions.', icon: ReceiptText, group: 'standalone' },
   { title: 'Onboarding', href: '/platform/onboarding', capabilities: ['canManageOnboarding'], color: 'slate', description: 'Set up your sportsbook, brand, jurisdictions and providers.', icon: Settings, group: 'standalone' },
 ]

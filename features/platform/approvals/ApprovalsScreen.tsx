@@ -37,7 +37,10 @@ export async function ApprovalsScreen({ searchParams }: { searchParams?: Platfor
   const historyPage = pageFrom(params)
   const pendingPage = pageFrom({ page: params.ppage })
   const status = allowedParam(params, 'status', approvalStatuses)
-  const operator = await getOperatorContext('canApproveSensitiveActions')
+  // Approvers decide here. Staff who manage roles can already read approval requests, so they see the same page
+  // without the decision form: they can follow what they asked for. Deciding stays checked on the server.
+  const context = await getOperatorContext()
+  const operator = context && (context.capabilities.canApproveSensitiveActions || context.capabilities.canManageRoles) ? context : null
   if (!operator) await notFoundWhenForbidden();
   if (!operator) return <OperatorShell active="Approvals" eyebrow="Independent control" title="Approval inbox"><TenantRequired /></OperatorShell>
   const inbox = await getApprovalInbox(operator.tenantId, pendingPage, historyPage, status)
@@ -47,6 +50,8 @@ export async function ApprovalsScreen({ searchParams }: { searchParams?: Platfor
   const summaryFor = (item: any): string[] | null => {
     const exported = String(item.action || '').startsWith('DATA_EXPORT:') ? item.requestPayload : null
     if (exported?.scope?.from && exported?.scope?.to) return [`Export: ${EXPORT_NAMES[exported.type as ExportType] ?? statusText(exported.type)}`, `Records from ${dateTime(exported.scope.from)} to ${dateTime(exported.scope.to)}`, `Sensitivity: ${statusText(exported.classification).toLowerCase()}. The requester can download the file as CSV for 7 days after it is built.`]
+    const tax = String(item.action || '').startsWith('TAX_RULE:') ? item.requestPayload : null
+    if (tax?.key && Number(tax.rateDenominator) > 0) return [`Tax rule: ${tax.key}`, `${Number(((Number(tax.rateNumerator) / Number(tax.rateDenominator)) * 100).toFixed(4))}% of ${({ STAKE: 'stake', WINNINGS: 'payout', GGR: 'stake minus payout' } as Record<string, string>)[tax.basis] ?? statusText(tax.basis).toLowerCase()}, ${statusText(tax.roundingRule).toLowerCase().replace(' at posting', '')}`, `Starts ${dateTime(tax.effectiveFrom)}`]
     const result = item.requestPayload?.result
     const event: any = result ? resultEvents.find((entry: any) => entry.id === result.eventId) : null
     if (!event || !Array.isArray(result.selections)) return null
@@ -59,13 +64,13 @@ export async function ApprovalsScreen({ searchParams }: { searchParams?: Platfor
   }
   const actorName = (id: string) => inbox.actors.find((actor: any) => actor.id === id)?.name ?? shortId(id)
   const now = new Date()
-  return <OperatorShell active="Approvals" eyebrow="Independent control" title="Approval inbox" tone={inbox.pendingTotal > 0 ? 'wait' : 'ok'} meta={`${inbox.pendingTotal} pending · ${inbox.historyTotal} in history`} tenantName={operator.tenantName}>
+  return <OperatorShell active="Approvals" eyebrow="Independent control" title={operator.capabilities.canApproveSensitiveActions ? 'Approval inbox' : 'Approval requests'} tone={inbox.pendingTotal > 0 ? 'wait' : 'ok'} meta={`${inbox.pendingTotal} pending · ${inbox.historyTotal} in history`} tenantName={operator.tenantName}>
     <ApprovalsPageClient data={{
       pending: inbox.pending.map((item: any) => ({ id: item.id, title: approvalTitle(item.action), action: String(item.action), status: item.status, expired: Boolean(item.expiresAt && new Date(item.expiresAt) <= now), requester: actorName(item.requesterId), requestedAt: dateTime(item.createdAt), expiresAt: item.expiresAt ? dateTime(item.expiresAt) : 'Not recorded', reason: item.reason || '—', payloadHash: item.payloadHash, body: item.requestPayload !== null && item.requestPayload !== undefined ? jsonText(item.requestPayload) : null, summary: summaryFor(item), self: item.requesterId === operator.userId })),
       pendingTotal: inbox.pendingTotal, pendingPage,
       history: inbox.history.map((item: any) => ({ id: item.id, reference: shortId(item.id), payloadHash: item.payloadHash, action: approvalTitle(item.action), createdAt: dateTime(item.createdAt), requester: actorName(item.requesterId), approver: item.approverId ? actorName(item.approverId) : '—', applied: item.consumedAt ? `Applied by ${actorName(item.consumedById)} · ${dateTime(item.consumedAt)}` : null, status: item.status, consumed: Boolean(item.consumedAt), approvedButExpired: item.status === 'APPROVED' && Boolean(item.expiresAt && new Date(item.expiresAt) <= now) })),
       historyTotal: inbox.historyTotal, historyPage, status, pageSize: PLATFORM_PAGE_SIZE,
-      approved: inbox.approved, rejected: inbox.rejected, selfDecisions: inbox.selfDecisions, statuses: approvalStatuses,
+      approved: inbox.approved, rejected: inbox.rejected, selfDecisions: inbox.selfDecisions, statuses: approvalStatuses, canDecide: operator.capabilities.canApproveSensitiveActions,
     }} />
   </OperatorShell>
 }
