@@ -190,3 +190,16 @@ h3.tiptap-heading + h2.tiptap-heading {
     display: none;
   }
 }
+
+/* Phones: staff forms and actions. Fields are 16px so iOS does not zoom the page on focus,
+   and every control is at least 44px tall so it can be hit with a thumb. Desktop is unchanged. */
+@media (max-width: 767px) {
+  [data-slot="sidebar-wrapper"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea) {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  [data-slot="sidebar-wrapper"] :is(button, [role="button"], a[data-slot="button"], summary):not([role="checkbox"]):not([role="switch"]):not([role="radio"]) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
