@@ -29,7 +29,7 @@ export function RulesScreen({ rules }: { rules: StorefrontRules }) {
       <Section title="Your account" id="rules-account">
         <Rules>
           <li>You must be {rules.minimumAge} or older to bet with {rules.brandName}.</li>
-          <li>Before your first bet we check your legal name, date of birth and country. You do this once, on your <Link href="/account/profile" className={link}>profile</Link>.</li>
+          <li>Before your first bet you declare your legal name, date of birth and country, and we check your age and country against these rules. We may ask for documents to confirm them. You do this once, on your <Link href="/account/profile" className={link}>profile</Link>.</li>
           <li>One account per person. Keep your password to yourself; bets placed while signed in to your account are yours.</li>
           <li>You can close your account at any time from <Link href="/account/security" className={link}>Security</Link>.</li>
         </Rules>
@@ -75,7 +75,7 @@ export function RulesScreen({ rules }: { rules: StorefrontRules }) {
 
       <Section title="Privacy" id="rules-privacy">
         <Rules>
-          <li>We keep your email, your verified identity details, your bets and your payments, because we need them to run your account and keep our records.</li>
+          <li>We keep your email, the identity details you gave us, your bets and your payments, because we need them to run your account and keep our records.</li>
           <li>Your identity details are stored encrypted and are shown only to staff who check accounts.</li>
           <li>We send marketing messages only if you tick the box for them. You can change that on your <Link href="/account/profile" className={link}>profile</Link>.</li>
           <li>You can ask for a copy of your data or a correction under Privacy requests on your profile.</li>
