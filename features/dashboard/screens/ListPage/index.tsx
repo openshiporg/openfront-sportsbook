@@ -32,7 +32,7 @@ export async function ListPage({ params, searchParams }: PageProps) {
   const list = await getListByPath(listKeyParam);
 
   // A list hidden for this session (the sidebar's own per-role check) has no pages: a 404, not an empty 200.
-  if (!list || list.isHidden) {
+  if (!list || list.isHidden || list.hideNavigation) {
     notFound()
   }
 

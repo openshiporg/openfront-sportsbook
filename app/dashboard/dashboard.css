@@ -203,3 +203,29 @@ h3.tiptap-heading + h2.tiptap-heading {
     min-width: 44px;
   }
 }
+
+/* Phones: breadcrumb links, table links and tick boxes are full 44px targets. The tick box keeps its drawn
+   size (the box is painted in the middle of the larger tap area) and its place in the row. */
+@media (max-width: 767px) {
+  [data-slot="sidebar-wrapper"] [data-slot="breadcrumb-link"],
+  [data-slot="sidebar-wrapper"] table td a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  [data-slot="sidebar-wrapper"] [data-slot="checkbox"] {
+    width: 44px;
+    height: 44px;
+    margin: -14px;
+    border: 0;
+    box-shadow: none;
+    background: url(/check-off.svg) center no-repeat;
+  }
+  [data-slot="sidebar-wrapper"] [data-slot="checkbox"][data-state="checked"] {
+    background-image: url(/check-on-staff.svg);
+  }
+  [data-slot="sidebar-wrapper"] [data-slot="checkbox"] [data-slot="checkbox-indicator"] {
+    display: none;
+  }
+}

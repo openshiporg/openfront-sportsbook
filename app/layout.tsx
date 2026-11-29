@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { storefrontTitle } from "@/features/storefront/lib/data/brand";
+import { storefrontOrigin } from "@/features/storefront/lib/data/origin";
 import { Antonio, Geist, Geist_Mono } from "next/font/google";
 import "./sportsbook.css";
 
@@ -19,10 +21,18 @@ const antonio = Antonio({
   weight: ["600", "700"],
 });
 
-export const metadata: Metadata = {
-  title: "Openfront Sportsbook",
-  description: "Fixed-odds sportsbook: live and upcoming prices, bet slip, wallet and safer-play controls.",
-};
+/** Fallback title and share details carry the operator's brand name; pages set their own titles. */
+export async function generateMetadata(): Promise<Metadata> {
+  const name = await storefrontTitle();
+  const description = "Live and upcoming prices, bet slip, wallet and safer-play controls.";
+  return {
+    metadataBase: new URL(await storefrontOrigin()),
+    title: name,
+    description,
+    openGraph: { title: name, description, siteName: name, type: "website" },
+    twitter: { card: "summary_large_image", title: name, description },
+  };
+}
 
 export default function RootLayout({
   children,

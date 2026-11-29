@@ -7,6 +7,11 @@
 import { cache } from 'react'
 import { keystoneClient, type KeystoneResponse } from '../lib/keystoneClient'
 import { getGraphQLNames } from '../lib/getGqlNames'
+import { models } from '@/features/keystone/models'
+
+// Lists the schema marks `hideNavigation` are workflow records: staff reach them through the Platform pages,
+// which show them in plain words, so they get no generic table or record page.
+const navigationHidden = new Set(Object.entries(models as Record<string, any>).filter(([, config]) => config?.ui?.hideNavigation === true).map(([key]) => key))
 
 // Cache the admin meta fetching to avoid repeated GraphQL calls
 // This is per-request caching using React's cache()
@@ -98,6 +103,7 @@ const getCachedAdminMeta = cache(async (): Promise<KeystoneResponse<any>> => {
 
     return {
       ...list,
+      hideNavigation: navigationHidden.has(list.key),
       gqlNames,
       graphql: {
         names: gqlNames

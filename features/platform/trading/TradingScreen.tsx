@@ -1,6 +1,6 @@
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { ReadFailed } from "../components/ReadFailed";
-import { dateTime } from "../lib/format";
+import { dateTime, displayTimeZone, localInputValue } from "../lib/format";
 import { searchFrom } from "../lib/graphql";
 import { getOperatorContext, notFoundWhenForbidden } from "../lib/operator";
 import { allowedParam, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from "../lib/paging";
@@ -30,7 +30,7 @@ export async function TradingScreen({ searchParams }: { searchParams?: PlatformS
       total: result.data.total, allMarkets: result.data.allMarkets, live: result.data.live, suspended: result.data.suspended, priceSnapshots: result.data.priceSnapshots, feedExceptions: result.data.feedExceptions, activeOverrides: result.data.activeOverrides,
       unpriced,
       overrideTargetOptions: result.data.overrideTargets.map((market) => ({ label: `${market.event?.name || "Event"} · ${market.definitionKey} · ${market.status}`, value: market.id })),
-      overrideExpiresAt: new Date(formNow.getTime() + 3_600_000).toISOString(),
+      overrideExpiresAt: localInputValue(new Date(formNow.getTime() + 3_600_000)), overrideZone: displayTimeZone(),
       page, pageSize: PLATFORM_PAGE_SIZE, search, status,
     }} /> : <ReadFailed subject="the market book" />}
   </OperatorShell>;

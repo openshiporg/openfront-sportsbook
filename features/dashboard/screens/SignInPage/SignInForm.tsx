@@ -70,7 +70,7 @@ export function SignInForm({ from }: SignInFormProps) {
             id="email"
             name="email"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder="Your work email"
             className="mt-2 bg-muted/40"
             defaultValue={state.formData.email}
             required

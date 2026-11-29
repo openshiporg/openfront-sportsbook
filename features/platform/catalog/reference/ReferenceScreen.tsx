@@ -4,7 +4,7 @@ import { ListFilters } from "../../components/ListFilters";
 import { MutationForm, type MutationField } from "../../components/MutationForm";
 import { Mono, Pill, PillLink, Track } from "../../components/kit";
 import { RecordList, StatusBadge, type RecordRow } from "../../components/WorkflowUI";
-import { dateTime, displayTimeZone, shortId } from "../../lib/format";
+import { dateTime, displayTimeZone, shortId, localInputValue } from "../../lib/format";
 import { searchFrom } from "../../lib/graphql";
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../../lib/operator";
 import { allowedParam, hrefWith, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from "../../lib/paging";
@@ -156,7 +156,7 @@ async function createFormFor(type: ReferenceType, tenantId: string, parentSearch
     const where = parentWhere({ status: "ACTIVE" });
     const [competitions, total] = await Promise.all([prisma.competition.findMany({ where, orderBy: [{ name: "asc" }, { id: "asc" }], take: PICKER_SIZE, select: { id: true, name: true, sport: { select: { name: true } } } }), prisma.competition.count({ where })]);
     const now = new Date();
-    return { parent: { noun: "active competition", shown: competitions.length, total }, form: form("Season", `mutation($competitionId:ID!,$key:String!,$name:String!,$startsAt:String!,$endsAt:String!){createCompetitionSeason(competitionId:$competitionId,key:$key,name:$name,startsAt:$startsAt,endsAt:$endsAt)}`, [{ name: "competitionId", label: "Competition", type: "select", options: competitions.map((competition: any) => ({ label: `${competition.sport?.name || "Sport"} · ${competition.name || shortId(competition.id)}`, value: competition.id })), emptyOptionsMessage: parentSearch ? "No competition matches." : "Create a competition first." }, { name: "key", label: "Season key", defaultValue: "2026-27" }, { name: "name", label: "Season name", defaultValue: "2026 / 2027" }, { name: "startsAt", label: "Starts (ISO)", defaultValue: now.toISOString() }, { name: "endsAt", label: "Ends (ISO)", defaultValue: new Date(now.getTime() + 365 * 86_400_000).toISOString() }], "Create season", "Season created and audited.") };
+    return { parent: { noun: "active competition", shown: competitions.length, total }, form: form("Season", `mutation($competitionId:ID!,$key:String!,$name:String!,$startsAt:String!,$endsAt:String!){createCompetitionSeason(competitionId:$competitionId,key:$key,name:$name,startsAt:$startsAt,endsAt:$endsAt)}`, [{ name: "competitionId", label: "Competition", type: "select", options: competitions.map((competition: any) => ({ label: `${competition.sport?.name || "Sport"} · ${competition.name || shortId(competition.id)}`, value: competition.id })), emptyOptionsMessage: parentSearch ? "No competition matches." : "Create a competition first." }, { name: "key", label: "Season key", defaultValue: "2026-27" }, { name: "name", label: "Season name", defaultValue: "2026 / 2027" }, { name: "startsAt", label: `Starts (${displayTimeZone()})`, type: "datetime-local", defaultValue: localInputValue(now) }, { name: "endsAt", label: `Ends (${displayTimeZone()})`, type: "datetime-local", defaultValue: localInputValue(new Date(now.getTime() + 365 * 86_400_000)) }], "Create season", "Season created and audited.") };
   }
   if (type === "stages") {
     const where = parentWhere({ status: { in: ["SCHEDULED", "ACTIVE", "COMPLETE"] } });

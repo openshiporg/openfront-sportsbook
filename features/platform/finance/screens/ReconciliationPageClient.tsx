@@ -62,7 +62,7 @@ export function ReconciliationPageClient({ data, forms, trailing }: { data: Reco
         <span key="id"><Mono className="break-all text-xs">{item.id}</Mono><span className="block tabular-nums text-xs font-normal  text-muted-foreground">run {item.run} · {item.createdAt}</span></span>,
         <span key="refs" className="block tabular-nums text-xs"><span className="block break-all">int {item.internalReference}</span><span className="block break-all">prov {item.providerReference}</span></span>,
         <Mono key="diff">{item.difference}</Mono>,
-        <span key="state" className="block"><StatusBadge value={item.status} />{item.resolution ? <span className="mt-1 block tabular-nums text-xs text-muted-foreground">journal {item.resolution}</span> : null}</span>,
+        <span key="state" className="block"><StatusBadge value={item.status} />{item.resolution ? <span className="mt-1 block tabular-nums text-xs text-muted-foreground">{item.resolution}</span> : null}</span>,
       ] }))}
       filtered={filtered}
       emptyTitle={filtered ? "No matching exceptions" : "No reconciliation items"}
@@ -75,7 +75,7 @@ export function ReconciliationPageClient({ data, forms, trailing }: { data: Reco
         emptyTitle="No safeguarding controls"
         pagination={{ ...data.controlPage, hrefForPage: hrefFor("cpage") }} />
       <RecordList title="Adjustment requests" tone={data.metrics.pendingAdjustments ? "wait" : undefined} columns={["Request", "Account", "Amount / reason", "State"]}
-        rows={needsAttentionFirst(data.adjustments, (item) => item.status).map((item) => ({ id: item.id, href: `/dashboard/platform/finance/adjustments/${item.id}`, status: item.status ?? undefined, cells: [<span key="id"><Mono className="break-all">{item.reference}</Mono><span className="block tabular-nums text-xs font-normal  text-muted-foreground">{item.createdAt}</span></span>, <Mono key="account" className="break-all text-xs">{item.account}</Mono>, <span key="amount"><Mono>{item.amount}</Mono><span className="block text-xs text-muted-foreground">{item.reason}</span></span>, <span key="state" className="block"><StatusBadge value={item.status} />{item.journal ? <span className="mt-1 block tabular-nums text-xs text-muted-foreground">journal {item.journal}</span> : null}</span>] }))}
+        rows={needsAttentionFirst(data.adjustments, (item) => item.status).map((item) => ({ id: item.id, href: `/dashboard/platform/finance/adjustments/${item.id}`, status: item.status ?? undefined, cells: [<span key="id"><Mono className="break-all">{item.reference}</Mono><span className="block tabular-nums text-xs font-normal  text-muted-foreground">{item.createdAt}</span></span>, <Mono key="account" className="break-all text-xs">{item.account}</Mono>, <span key="amount"><Mono>{item.amount}</Mono><span className="block text-xs text-muted-foreground">{item.reason}</span></span>, <span key="state" className="block"><StatusBadge value={item.status} />{item.journal ? <span className="mt-1 block tabular-nums text-xs text-muted-foreground">{item.journal}</span> : null}</span>] }))}
         emptyTitle="No adjustment requests"
         pagination={{ ...data.adjustmentPage, hrefForPage: hrefFor("apage") }} />
     </div>

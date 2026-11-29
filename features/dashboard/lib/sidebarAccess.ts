@@ -4,7 +4,7 @@
  * Plain module: no 'use server' / 'use client', no @/ imports.
  */
 
-type SidebarList = { path: string; isHidden?: boolean | null }
+type SidebarList = { path: string; isHidden?: boolean | null; hideNavigation?: boolean | null }
 type SidebarUser = { role?: ({ canAccessDashboard?: boolean | null } & Record<string, boolean | null | undefined>) | null } | null | undefined
 
 /** Only an explicit false hides navigation; an unknown user is left to the middleware. */
@@ -14,7 +14,7 @@ export function canUseDashboardNav(user: SidebarUser) {
 
 export function visibleSidebarLists<T extends SidebarList>(lists: T[], user: SidebarUser): T[] {
   if (!canUseDashboardNav(user)) return []
-  return lists.filter((list) => !list.isHidden)
+  return lists.filter((list) => !list.isHidden && !list.hideNavigation)
 }
 
 /**

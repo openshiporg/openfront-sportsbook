@@ -93,7 +93,7 @@ export async function HomePage() {
   const adminMeta = adminMetaResponse.data
   const lists = adminMeta?.lists || []
   // Lists are already enhanced with gqlNames from getAdminMetaAction
-  const enhancedLists = lists.filter((list: any) => !list.isHidden)
+  const enhancedLists = lists.filter((list: any) => !list.isHidden && !list.hideNavigation)
 
   // Fetch list counts server-side
   let countData: Record<string, number> = {}
@@ -108,7 +108,7 @@ export async function HomePage() {
     <div className="flex flex-col">
       <h1 className="text-lg font-semibold md:text-2xl">Dashboard</h1>
       {enhancedLists.length > 0 && (
-        <p className="text-muted-foreground">{enhancedLists.length} Models</p>
+        <p className="text-muted-foreground">Staff accounts and roles</p>
       )}
     </div>
   )
@@ -130,7 +130,7 @@ export async function HomePage() {
       <div className="w-full max-w-4xl p-4 md:p-6 flex flex-col gap-4">
         <div className="mb-4">
           <h2 className="tracking-wide uppercase font-medium mb-2 text-muted-foreground text-sm">
-            Data Models
+            People
           </h2>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 md:gap-4">
