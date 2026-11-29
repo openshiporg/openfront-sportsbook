@@ -120,10 +120,10 @@ export function SportsbookHome({initialSport,initialCompetition,initialEventId,i
     <header className="flex items-start justify-between gap-3 pb-2 pt-4">
      <div className="min-w-0">
       <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-       <Link href={`/sports/${encodeURIComponent(event.sportKey)}/${encodeURIComponent(event.competitionSlug)}`} className="truncate font-semibold  text-sb-mute hover:text-sb-ink">{event.competition}</Link>
+       <Link href={`/sports/${encodeURIComponent(event.sportKey)}/${encodeURIComponent(event.competitionSlug)}`} className="-my-3.5 inline-block truncate py-3.5 font-semibold text-sb-mute hover:text-sb-ink md:my-0 md:py-0">{event.competition}</Link>
        <span className={cn('tabular-nums ',live?'font-semibold text-sb-live':'text-sb-mute')}>{live?`LIVE ${event.livePhase??''} · ${event.clockSeconds??0}s`:formatDate(event.startsAt)}</span>
       </p>
-      <h2 className={cn('mt-1.5 break-words font-sb-display text-lg font-semibold leading-tight',initialEventId&&'sr-only')}><Link href={`/events/${event.eventId}`} className="hover:text-sb-brand">{live&&<Dot tone="live"/>}{event.name}</Link></h2>
+      <h2 className={cn('mt-1.5 break-words font-sb-display text-lg font-semibold leading-tight',initialEventId&&'sr-only')}><Link href={`/events/${event.eventId}`} className="-my-3 inline-block py-3 hover:text-sb-brand md:my-0 md:inline md:py-0">{live&&<Dot tone="live"/>}{event.name}</Link></h2>
      </div>
      <button type="button" aria-label={`${favorite?'Remove':'Add'} ${event.name} favorite`} aria-pressed={favorite} onClick={()=>toggleFavorite(event.eventId)} className="-mr-1 grid size-11 shrink-0 place-items-center rounded-xl hover:bg-sb-well"><Heart className={cn('size-4',favorite?'fill-sb-live text-sb-live':'text-sb-mute')}/></button>
     </header>
