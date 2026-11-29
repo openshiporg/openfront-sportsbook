@@ -1,7 +1,7 @@
 import { ExternalGateNotice, OperatorShell, TenantRequired } from '../components/OperatorShell'
 import { MutationForm } from '../components/MutationForm'
 import { Mono, PillLink, Track } from '../components/kit'
-import { MetricGrid, RecordList, StatusBadge, type RecordRow } from '../components/WorkflowUI'
+import { MetricGrid, RecordList, StatusBadge, WorkflowNote, type RecordRow } from '../components/WorkflowUI'
 import { dateTime, money, moneyTotals, sumByCurrency, localInputValue, displayTimeZone } from '../lib/format'
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from '../lib/operator'
 import Link from 'next/link'
@@ -67,7 +67,11 @@ export async function PromotionsScreen({ searchParams }: { searchParams?: Platfo
   const live = promotions.filter((item: any) => item.status === 'ACTIVE')
   const drafts = promotions.filter((item: any) => item.status === 'DRAFT')
   const others = promotions.filter((item: any) => item.status !== 'ACTIVE' && item.status !== 'DRAFT')
-  const draftOptions = drafts.map((item: any) => ({ label: item.name, value: item.id }))
+  // A draft moves from no request, to waiting for an approver, to approved and ready to switch on.
+  const requestState = (item: any) => item.approvalRequest && !(item.approvalRequest.expiresAt && item.approvalRequest.expiresAt < asOf) ? item.approvalRequest.status : null
+  const unrequestedDrafts = drafts.filter((item: any) => !['PENDING', 'APPROVED'].includes(requestState(item) ?? ''))
+  const waitingDrafts = drafts.filter((item: any) => requestState(item) === 'PENDING')
+  const approvedDrafts = drafts.filter((item: any) => requestState(item) === 'APPROVED')
   const columns = ['Campaign', 'Window', 'Awarded / budget', 'State']
   const campaignRow = (item: any): RecordRow => {
     const budget = currentBudgets.find((row: any) => row.promotionId === item.id && row.currency === item.currency)
@@ -107,8 +111,9 @@ export async function PromotionsScreen({ searchParams }: { searchParams?: Platfo
     <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <RecordList title="Drafts" tone={drafts.length ? 'wait' : undefined} columns={columns} rows={drafts.map(campaignRow)} emptyTitle="No drafts" />
       <div className="grid content-start gap-4">
-        <MutationForm compact title="Request activation" mutation={`mutation($promotionId:ID!,$reason:String!){requestPromotionActivation(promotionId:$promotionId,reason:$reason)}`} fields={[{ name: 'promotionId', label: 'Draft promotion', type: 'select', options: draftOptions }, { name: 'reason', label: 'Reason' }]} submitLabel="Request approval" successMessage="Activation approval requested." />
-        <MutationForm compact title="Apply approved activation" mutation={`mutation($promotionId:ID!,$approvalId:ID!){applyPromotionActivation(promotionId:$promotionId,approvalId:$approvalId)}`} fields={[{ name: 'promotionId', label: 'Draft promotion', type: 'select', options: draftOptions }, { name: 'approvalId', label: 'Approved request ID' }]} submitLabel="Activate campaign" successMessage="Campaign activated with immutable evidence." />
+        <MutationForm compact title="Ask to switch a draft on" description="A second person approves it before customers can see it." mutation={`mutation($promotionId:ID!,$reason:String!){requestPromotionActivation(promotionId:$promotionId,reason:$reason)}`} fields={[{ name: 'promotionId', label: 'Draft promotion', type: 'select', options: unrequestedDrafts.map((item: any) => ({ label: item.name, value: item.id })), emptyOptionsMessage: drafts.length ? 'Every draft already has a request.' : 'No draft promotion is available yet.' }, { name: 'reason', label: 'Why switch it on', type: 'textarea' }]} submitLabel="Send for approval" successMessage="Sent for approval." />
+        {waitingDrafts.length ? <WorkflowNote title={`${waitingDrafts.length} draft${waitingDrafts.length === 1 ? '' : 's'} waiting for an approver`}>{waitingDrafts.map((item: any) => item.name).join(', ')}</WorkflowNote> : null}
+        {approvedDrafts.map((item: any) => <MutationForm key={item.id} compact title={`Approved: ${item.name}`} description="Approved by a second person. Switching it on makes it live for customers from its start time." mutation={`mutation($promotionId:ID!,$approvalId:ID!){applyPromotionActivation(promotionId:$promotionId,approvalId:$approvalId)}`} fields={[{ name: 'promotionId', label: 'Promotion', type: 'hidden', defaultValue: item.id }, { name: 'approvalId', label: 'Approval', type: 'hidden', defaultValue: item.approvalRequest.id }]} submitLabel="Switch on" successMessage="Promotion switched on." />)}
       </div>
     </div>
 

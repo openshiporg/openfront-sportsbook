@@ -202,7 +202,7 @@ export function ListPageClient({
         {list.label}
       </h1>
       <p className="text-muted-foreground">
-        {list.description || `Create and manage ${list.label.toLowerCase()}`}
+        {list.description || `Add and manage ${list.label.toLowerCase()}`}
       </p>
     </div>
   )

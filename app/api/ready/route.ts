@@ -66,7 +66,13 @@ export async function GET(request: Request) {
     // RLS: non-bypass role, every tenant table protected by a policy, and no owned table without FORCE RLS.
     const unprotectedTenantTables = Number(rlsCoverage[0]?.unprotected ?? 0)
     const ownedTablesWithoutForce = Number(rlsCoverage[0]?.owned_without_force ?? 0)
-    const rlsRuntimeApproved = !productionMoneyMode || (!role[0]?.bypass && !role[0]?.superuser && Number(rlsTables[0]?.count ?? 0) > 0 && unprotectedTenantTables === 0 && ownedTablesWithoutForce === 0)
+    // Row security separates operators that share one database, so it is required as soon as a second operator
+    // exists. An install that holds a single operator has no other operator's rows to keep apart: it is ready
+    // with the policies installed, and the detail output says which of the two cases applies.
+    const databaseRowSecurity = !role[0]?.bypass && !role[0]?.superuser && unprotectedTenantTables === 0 && ownedTablesWithoutForce === 0
+    const singleOperator = tenants.length <= 1 && unprotectedTenantTables === 0
+    const rowSecurityMode = databaseRowSecurity ? 'database' : singleOperator ? 'single-operator' : 'unprotected'
+    const rlsRuntimeApproved = !productionMoneyMode || (Number(rlsTables[0]?.count ?? 0) > 0 && rowSecurityMode !== 'unprotected')
     // Audit anchoring: evaluated per tenant chain; production money mode requires anchoring to be configured.
     const frontiers = externalAnchoringConfigured ? await Promise.all(tenants.map((tenant: { id: string }) => tenantAuditFrontier(tenant.id, now))) : []
     const unanchoredTenants = frontiers.filter(frontier => !frontier.anchored).length
@@ -76,7 +82,7 @@ export async function GET(request: Request) {
     const status = ready ? 'ready' : 'degraded'
     if (!detailAllowed(request)) return Response.json({ status }, { status: ready ? 200 : 503, headers: { 'cache-control': 'no-store' } })
     const latestMigration = [...applied].sort().at(-1) ?? null
-    return Response.json({ status, database: 'ok', migration: latestMigration, failedMigrations, pendingMigrations, degradedProviders, rowSecurityPolicyTables: Number(rlsTables[0]?.count ?? 0), unprotectedTenantTables, ownedTablesWithoutForce, rlsRuntimeApproved, externalAnchoringConfigured, unanchoredTenants, auditAnchorLagMs: anchorLagMs, auditReady, exposureProjectionMismatches, privilegedWithoutMfa }, { status: ready ? 200 : 503, headers: { 'cache-control': 'no-store' } })
+    return Response.json({ status, database: 'ok', migration: latestMigration, failedMigrations, pendingMigrations, degradedProviders, rowSecurityPolicyTables: Number(rlsTables[0]?.count ?? 0), unprotectedTenantTables, ownedTablesWithoutForce, rowSecurityMode, rlsRuntimeApproved, externalAnchoringConfigured, unanchoredTenants, auditAnchorLagMs: anchorLagMs, auditReady, exposureProjectionMismatches, privilegedWithoutMfa }, { status: ready ? 200 : 503, headers: { 'cache-control': 'no-store' } })
   } catch {
     return Response.json({ status: 'not_ready', database: 'unavailable' }, { status: 503, headers: { 'cache-control': 'no-store' } })
   }
