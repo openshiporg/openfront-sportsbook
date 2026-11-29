@@ -1,7 +1,7 @@
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { MetricGrid, RecordList, StatusBadge, statusDotTone } from "../components/WorkflowUI";
 import { Mono, PillLink, Track, type Tone } from "../components/kit";
-import { dateTime, shortId } from "../lib/format";
+import { dateTime, providerUse, shortId } from "../lib/format";
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../lib/operator";
 
 // Display order only: failing first, then waiting, neutral, healthy.
@@ -36,7 +36,7 @@ export async function IntegrationsScreen() {
       { label: "Failing", value: failingConnections, detail: degradedConnections ? `${degradedConnections} degraded` : undefined, tone: failingConnections ? "alert" : degradedConnections ? "wait" : "ok" },
       { label: "Raw envelopes", value: raw, detail: `${inbox.length} inbox (newest 100)` },
     ]} />
-    <RecordList title="Connections" tone={failingConnections ? "alert" : degradedConnections ? "wait" : undefined} columns={["Adapter", "State", "Certification", "Capabilities"]} rows={attentionFirst(connections, (connection: any) => connection.status).map((connection: any) => ({ id: connection.id, href: `/dashboard/platform/integrations/${connection.id}`, status: connection.status, cells: [<span key="adapter"><span className="break-all">{connection.adapterId}</span><span className="block tabular-nums text-xs font-normal text-muted-foreground">v{connection.adapterVersion}</span></span>, <StatusBadge key="state" value={connection.status} />, <StatusBadge key="cert" value={connection.certificationStatus} />, <span key="cap" className="break-words text-xs">{Object.keys((connection.capabilities as object) || {}).join(", ") || "Not declared"}</span>] }))} emptyTitle="No provider connections" />
+    <RecordList title="Connections" tone={failingConnections ? "alert" : degradedConnections ? "wait" : undefined} columns={["Provider", "State", "Checks", "Used for"]} rows={attentionFirst(connections, (connection: any) => connection.status).map((connection: any) => ({ id: connection.id, href: `/dashboard/platform/integrations/${connection.id}`, status: connection.status, cells: [<span key="adapter"><span className="break-all">{connection.adapterId}</span><span className="block tabular-nums text-xs font-normal text-muted-foreground">v{connection.adapterVersion}</span></span>, <StatusBadge key="state" value={connection.status} />, <StatusBadge key="cert" value={connection.certificationStatus} />, <span key="cap" className="break-words text-xs">{providerUse(connection.capabilities)}</span>] }))} emptyTitle="No provider connections" />
     <RecordList title="Inbox" tone={failedInbox ? "alert" : undefined} action={<PillLink size="sm" href="/dashboard/platform/integrations/inbox">Open inbox</PillLink>} columns={["Message", "Type", "Attempts · received", "State"]} rows={attentionFirst(inbox, (message: any) => message.status).map((message: any) => ({ id: message.id, status: message.status, cells: [<span key="id"><Mono>{shortId(message.id)}</Mono><span className="block break-all tabular-nums text-xs font-normal text-muted-foreground">{message.messageKey}</span></span>, message.type, <Mono key="attempts">{`${message.attempts ?? 0} · ${dateTime(message.rawEnvelope?.receivedAt || message.createdAt)}`}</Mono>, <StatusBadge key="state" value={message.status} />] }))} emptyTitle="No inbox messages" />
   </OperatorShell>;
 }
