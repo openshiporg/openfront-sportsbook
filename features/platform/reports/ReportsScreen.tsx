@@ -2,7 +2,7 @@ import { MutationForm } from '../components/MutationForm'
 import { OperatorShell, TenantRequired } from '../components/OperatorShell'
 import { MetricGrid, RecordList, StatusBadge, statusDotTone } from '../components/WorkflowUI'
 import { Mono, type Tone } from '../components/kit'
-import { dateTime, displayTimeZone, shortId, statusText } from '../lib/format'
+import { dateTime, displayTimeZone, localInputValue, shortId, statusText } from '../lib/format'
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from '../lib/operator'
 import { retentionUnsupportedReason } from '../../sportsbook/domain/retention'
 import { EXPORT_CLASSIFICATION, EXPORT_NAMES, EXPORT_TYPES, type ExportType } from '../../sportsbook/operations/data-export'
@@ -40,7 +40,7 @@ export async function ReportsScreen() {
   const exportOpen = (item: any) => item.status === 'READY' && new Date(item.expiresAt) > formNow
   const exportRows = exports.map((item: any) => ({ id: `export:${item.id}`, status: item.status, cells: [<span key="id"><span>{exportName(item)}</span><span className="block text-xs font-normal text-muted-foreground">{exportWindow(item)}</span></span>, statusText(item.classification), <Mono key="rows">{String(item.rowCount)}</Mono>, <span key="state" className="flex flex-wrap items-center gap-x-3 gap-y-1"><StatusBadge value={item.status === 'PENDING' ? 'PENDING_APPROVAL' : exportOpen(item) ? 'READY' : item.status === 'READY' ? 'EXPIRED' : item.status} />{exportOpen(item) && operator.capabilities.canReadAudit ? <a className="font-medium underline underline-offset-4" href={`/dashboard/platform/reports/exports/${item.id}`} download>Download CSV</a> : null}</span>] }))
   const approvedExports = exports.filter((item: any) => item.status === 'PENDING' && exportApprovals.some((approval: any) => approval.id === item.approvalRequestId && approval.status === 'APPROVED'))
-  const localInput = (value: Date) => { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: displayTimeZone(), hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(value); const part = (type: string) => parts.find(entry => entry.type === type)?.value; return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}` }
+  const localInput = localInputValue
   const inProgress = reports.filter((report: any) => statusDotTone(report.status) === 'wait').length
   const failedReports = reports.filter((report: any) => statusDotTone(report.status) === 'alert').length
   const awaitingRetention = retentionRuns.filter((item: any) => item.status === 'PENDING_APPROVAL').length

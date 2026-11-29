@@ -82,9 +82,9 @@ export function ReconciliationPageClient({ data, forms, trailing }: { data: Reco
 
     {forms}
 
-    <RecordList title="Safeguarding accounts" columns={["Account", "Classification", "Currency", "State"]}
-      rows={data.accounts.map((item) => ({ id: item.id, status: item.status ?? undefined, cells: [<span key="id"><span className="break-all font-semibold">{item.reference}</span><span className="block break-all tabular-nums text-xs font-normal text-muted-foreground">{item.shortId}</span></span>, item.classification, <Mono key="cur">{item.currency}</Mono>, <StatusBadge key="state" value={item.status} />] }))}
-      emptyTitle="No safeguarding account"
+    <RecordList title="Customer funds accounts" columns={["Account", "Protection", "Currency", "State"]}
+      rows={data.accounts.map((item) => ({ id: item.id, status: item.status ?? undefined, cells: [<span key="id"><span className="break-all font-semibold">{item.reference}</span></span>, item.classification, <Mono key="cur">{item.currency}</Mono>, <StatusBadge key="state" value={item.status} />] }))}
+      emptyTitle="No customer funds account"
       emptyAction={<Track><PillLink size="sm" href="/dashboard/platform/onboarding">Onboarding</PillLink></Track>} />
     {trailing}
   </>;

@@ -125,3 +125,19 @@ export const approvalTitle = (action: unknown) => { const kind = String(action |
 
 /** A stored code such as PARTIALLY_CASHED_OUT as sentence-case words. */
 export const statusText = (value: unknown) => { const text = String(value || "unknown").replaceAll("_", " ").toLowerCase(); return text[0].toUpperCase() + text.slice(1); };
+
+const providerUses: Record<string, string> = { sports: "Fixtures and odds", results: "Results", kyc: "Identity checks", aml: "Money-laundering screening", geo: "Location checks", payments: "Payments", messaging: "Messages", analytics: "Analytics", tax: "Tax", reporting: "Reports", risk: "Risk", responsible_gaming: "Safer play" };
+/** What a provider connection is used for, in words (stored as `{ kind }` or a map of capability flags). */
+export function providerUse(capabilities: unknown): string {
+  if (!capabilities || typeof capabilities !== "object") return "Not recorded";
+  const record = capabilities as Record<string, unknown>;
+  const keys = typeof record.kind === "string" ? [record.kind] : Object.keys(record).filter((key) => record[key]);
+  return keys.map((key) => providerUses[key.toLowerCase()] ?? statusText(key)).join(", ") || "Not recorded";
+}
+
+/** A moment as a `datetime-local` field value in the operator's time zone (the server reads it back in the same zone). */
+export function localInputValue(value: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: displayTimeZone(), hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(value);
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+}
