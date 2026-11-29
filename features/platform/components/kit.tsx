@@ -44,7 +44,7 @@ export type PillVariant = "raised" | "primary" | "flat" | "danger";
 
 export function pillClass(variant: PillVariant = "raised", size: "sm" | "md" = "md") {
   return cn(
-    "inline-flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap font-medium max-md:min-h-11 transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
+    "inline-flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap font-medium max-md:min-h-11 max-md:min-w-11 transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
     variant === "flat" ? (size === "sm" ? "h-8 px-2.5 text-xs" : "h-9 px-3 text-sm") : cn("rounded-[4px] border", size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-sm"),
     variant === "raised" && "border-border bg-background text-foreground hover:bg-muted",
     variant === "primary" && "border-foreground bg-foreground text-background hover:bg-foreground/85",
