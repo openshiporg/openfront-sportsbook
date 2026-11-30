@@ -1,6 +1,6 @@
 import { OperatorShell, TenantRequired } from '../components/OperatorShell'
 import { EXPORT_NAMES, type ExportType } from '../../sportsbook/operations/data-export'
-import { approvalTitle, dateTime, jsonText, shortId, statusText } from '../lib/format'
+import { approvalTitle, dateTime, jsonText, statusText } from '../lib/format'
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from '../lib/operator'
 import { allowedParam, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from '../lib/paging'
 import { ApprovalsPageClient } from './screens/ApprovalsPageClient'
@@ -68,7 +68,7 @@ export async function ApprovalsScreen({ searchParams }: { searchParams?: Platfor
     <ApprovalsPageClient data={{
       pending: inbox.pending.map((item: any) => ({ id: item.id, title: approvalTitle(item.action), action: String(item.action), status: item.status, expired: Boolean(item.expiresAt && new Date(item.expiresAt) <= now), requester: actorName(item.requesterId), requestedAt: dateTime(item.createdAt), expiresAt: item.expiresAt ? dateTime(item.expiresAt) : 'Not recorded', reason: item.reason || '—', payloadHash: item.payloadHash, body: item.requestPayload !== null && item.requestPayload !== undefined ? jsonText(item.requestPayload) : null, summary: summaryFor(item), self: item.requesterId === operator.userId })),
       pendingTotal: inbox.pendingTotal, pendingPage,
-      history: inbox.history.map((item: any) => ({ id: item.id, reference: shortId(item.id), payloadHash: item.payloadHash, action: approvalTitle(item.action), createdAt: dateTime(item.createdAt), requester: actorName(item.requesterId), approver: item.approverId ? actorName(item.approverId) : '—', applied: item.consumedAt ? `Applied by ${actorName(item.consumedById)} · ${dateTime(item.consumedAt)}` : null, status: item.status, consumed: Boolean(item.consumedAt), approvedButExpired: item.status === 'APPROVED' && Boolean(item.expiresAt && new Date(item.expiresAt) <= now) })),
+      history: inbox.history.map((item: any) => ({ id: item.id, reference: (summaryFor(item) ?? []).join(' · ') || item.reason || '', payloadHash: item.payloadHash, action: approvalTitle(item.action), createdAt: dateTime(item.createdAt), requester: actorName(item.requesterId), approver: item.approverId ? actorName(item.approverId) : '—', applied: item.consumedAt ? `Applied by ${actorName(item.consumedById)} · ${dateTime(item.consumedAt)}` : null, status: item.status, consumed: Boolean(item.consumedAt), approvedButExpired: item.status === 'APPROVED' && Boolean(item.expiresAt && new Date(item.expiresAt) <= now) })),
       historyTotal: inbox.historyTotal, historyPage, status, pageSize: PLATFORM_PAGE_SIZE,
       approved: inbox.approved, rejected: inbox.rejected, selfDecisions: inbox.selfDecisions, statuses: approvalStatuses, canDecide: operator.capabilities.canApproveSensitiveActions,
     }} />

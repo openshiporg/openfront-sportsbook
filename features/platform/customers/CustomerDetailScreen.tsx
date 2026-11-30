@@ -135,7 +135,7 @@ export async function CustomerDetailScreen({ playerId }: { playerId: string }) {
           return {
             id: account.id,
             cells: [
-              <span key="wallet"><Mono>{account.currency}</Mono><span className="block break-all tabular-nums text-xs font-normal text-muted-foreground">{account.id}</span></span>,
+              <span key="wallet">{account.currency} cash</span>,
               projection ? <Mono key="available">{money(projection.availableMinor, account.currency)}</Mono> : "Unknown (no projection)",
               projection ? <Mono key="posted">{money(projection.postedMinor, account.currency)} / {money(projection.pendingMinor, account.currency)}</Mono> : "—",
               projection ? <Mono key="asof" className="text-xs">{dateTime(projection.asOf)} · v{projection.version}</Mono> : "—",
