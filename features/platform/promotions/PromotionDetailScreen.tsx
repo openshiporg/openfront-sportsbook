@@ -101,7 +101,7 @@ export async function PromotionDetailScreen({ promotionId, searchParams }: { pro
       { label: 'Starts', value: <Mono>{dateTime(promotion.startsAt)}</Mono> },
       { label: 'Ends', value: <Mono>{dateTime(promotion.endsAt)}</Mono> },
       { label: 'Brand · jurisdiction', value: `${promotion.brand?.name || 'All brands'} · ${promotion.jurisdiction?.code || 'All jurisdictions'}` },
-      { label: 'Terms', value: <span><Mono>{promotion.termsVersion || '—'}</Mono><span className="block break-all tabular-nums text-xs text-muted-foreground">{promotion.termsHash || '—'}</span></span> },
+      { label: 'Terms', value: <span><Mono>{promotion.termsVersion || '—'}</Mono><span className="block text-xs text-muted-foreground">{promotion.termsHash ? 'Sealed when published' : 'Not sealed'}</span></span> },
       { label: 'Approval', value: approval ? <span className="flex flex-wrap items-center gap-2"><StatusBadge value={approval.status} /><Link className={`tabular-nums text-xs ${linkClass}`} href="/dashboard/platform/approvals">{shortId(approval.id)}</Link></span> : 'None' },
       { label: 'Budget versions', value: <Link className={`tabular-nums ${linkClass}`} href={hrefWith('/dashboard/platform/promotions', { campaign: promotion.id }) + '#budget-history'}>{budgetVersions}</Link> },
     ]} />

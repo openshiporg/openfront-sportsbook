@@ -2,7 +2,7 @@ import { MutationForm } from "../components/MutationForm";
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { StatusDot } from "../components/kit";
 import { MetricGrid, RecordList, StatusBadge } from "../components/WorkflowUI";
-import { dateTime, jsonText, money, shortId } from "../lib/format";
+import { dateTime, jsonText, money, shortId, statusText } from "../lib/format";
 import { resolveTenantCurrency } from "@/features/sportsbook/customer/currency";
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../lib/operator";
 import { loadConfigValues } from "../configuration/effectiveConfig";
@@ -33,6 +33,9 @@ export async function SettingsScreen() {
   const settingValue = (setting: any) => {
     const raw = setting.value;
     if (setting.valueType === "MONEY") return <span className="tabular-nums ">{money(typeof raw === "string" || typeof raw === "number" ? raw : String(raw ?? ""), currency?.code, currency?.exponent)}</span>;
+    if (Array.isArray(raw) && raw.every((item) => typeof item === "string" || typeof item === "number")) return <span>{raw.length ? raw.map((item) => /^[A-Z][A-Z0-9_]+$/.test(String(item)) ? statusText(item) : String(item)).join(", ") : "None"}</span>;
+    if (typeof raw === "boolean") return <span>{raw ? "On" : "Off"}</span>;
+    if (typeof raw === "string" && /^[A-Z][A-Z0-9_]+$/.test(raw)) return <span>{statusText(raw)}</span>;
     if (raw !== null && typeof raw === "object") {
       const keys = Array.isArray(raw) ? `${raw.length} item${raw.length === 1 ? "" : "s"}` : Object.keys(raw).slice(0, 4).join(", ") + (Object.keys(raw).length > 4 ? ` +${Object.keys(raw).length - 4}` : "");
       return <details className="min-w-0"><summary className="cursor-pointer tabular-nums text-xs">{keys || "{}"}</summary><pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-2 tabular-nums text-xs">{jsonText(raw)}</pre></details>;

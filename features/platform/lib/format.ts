@@ -141,3 +141,52 @@ export function localInputValue(value: Date): string {
   const part = (type: string) => parts.find((entry) => entry.type === type)?.value;
   return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 }
+
+/** Ledger account keys in staff words ("PLAYER_CASH" → "Player cash"). */
+const ledgerAccountNames: Record<string, string> = {
+  PLAYER_CASH: "Player cash", PLAYER_BONUS: "Player bonus funds", WAGERS_PENDING: "Stakes on open bets", WINNINGS_EXPENSE: "Winnings paid",
+  GAMING_REVENUE: "Gaming revenue", PAYMENT_CLEARING: "Payments in transit", BONUS_EXPENSE: "Bonus cost", CHARGEBACK_LOSS: "Chargeback losses",
+  TAX_EXPENSE: "Tax cost", TAX_PAYABLE: "Tax owed",
+};
+export const ledgerAccountName = (key: unknown) => ledgerAccountNames[String(key || "")] ?? statusText(key);
+
+/** Journal types in staff words ("WAGER_SETTLEMENT" → "Bet settlement"). */
+const journalTypeNames: Record<string, string> = {
+  WAGER_STAKE: "Bet stake", WAGER_SETTLEMENT: "Bet settlement", CASH_OUT: "Cash-out", DEPOSIT: "Deposit", WITHDRAWAL: "Withdrawal",
+  CHARGEBACK: "Chargeback", LEDGER_ADJUSTMENT: "Ledger adjustment", DISPUTE_ADJUSTMENT: "Dispute adjustment", MONETARY_ADJUSTMENT: "Adjustment",
+  TAX_ASSESSMENT: "Tax assessment", REVERSE: "Reversal",
+};
+export const journalTypeName = (type: unknown) => journalTypeNames[String(type || "")] ?? statusText(type);
+
+/** Credit/debit and similar codes as a word. */
+export const sideName = (side: unknown) => (String(side) === "DEBIT" ? "Debit" : String(side) === "CREDIT" ? "Credit" : statusText(side));
+
+/** A browser user-agent as "Safari on iPhone" / "Chrome on Mac"; anything unrecognised stays a short label. */
+export function deviceName(userAgent: unknown) {
+  const ua = String(userAgent || "");
+  if (!ua) return "Unnamed device";
+  if (!/Mozilla|AppleWebKit|Gecko|Chrome|Safari/.test(ua)) return ua.length > 40 ? `${ua.slice(0, 40)}…` : ua;
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /OPR\//.test(ua) ? "Opera" : /Chrome\/|CriOS\//.test(ua) ? (/HeadlessChrome/.test(ua) ? "Chrome (automated)" : "Chrome") : /Safari\//.test(ua) ? "Safari" : "Browser";
+  const system = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X|Macintosh/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
+  return system ? `${browser} on ${system}` : browser;
+}
+
+/** Verification check reasons and evidence in staff words. */
+const checkReasons: Record<string, string> = { AGE_POLICY_PASSED: "Age check passed", AGE_POLICY_FAILED: "Age check failed", DECLARED: "Declared by the customer" };
+export const checkReasonText = (code: unknown) => checkReasons[String(code || "")] ?? statusText(code);
+export const verificationTypeText = (type: unknown) => ({ KYC: "Identity", AGE: "Age", ADDRESS: "Address" } as Record<string, string>)[String(type || "")] ?? statusText(type);
+export function evidenceText(reference: unknown) {
+  const text = String(reference || "");
+  if (!text) return "No reference";
+  if (/^kyc:/.test(text)) return "Details declared by the customer";
+  return text;
+}
+
+/** A connection's config reference ("stripe:test", "house:geo", "manual:retail-cage") as plain words; provider key modes are not shown. */
+export function connectionText(reference: unknown) {
+  const [provider = "", name = ""] = String(reference || "").split(":");
+  if (!provider) return "—";
+  if (provider === "house") return "Built in";
+  if (!name || /^(test|live|prod|production|sandbox)$/i.test(name)) return "Main account";
+  return statusText(name.replaceAll("-", "_"));
+}

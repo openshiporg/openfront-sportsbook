@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { DetailGrid, MetricGrid, RecordList, StatusBadge, statusDotTone } from "../components/WorkflowUI";
 import { Mono } from "../components/kit";
-import { dateTime, shortId } from "../lib/format";
+import { connectionText, dateTime, shortId } from "../lib/format";
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../lib/operator";
 
 
@@ -45,7 +45,7 @@ export async function IntegrationDetailScreen({ connectionId }: { connectionId: 
     <DetailGrid items={[
       { label: "Connection ID", value: <Mono className="break-all">{connection.id}</Mono> },
       { label: "Adapter version", value: <Mono>{connection.adapterVersion}</Mono> },
-      { label: "Configuration reference", value: <Mono className="break-all">{connection.configReference}</Mono> },
+      { label: "Connection", value: connectionText(connection.configReference) },
       { label: "Certification", value: <StatusBadge value={connection.certificationStatus} /> },
       { label: "Raw envelopes", value: <Mono>{envelopes.length}</Mono> },
       { label: "Mappings", value: <Mono>{mappings.length}</Mono> },

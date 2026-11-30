@@ -4,7 +4,7 @@ import { MutationForm } from "../components/MutationForm";
 import { Mono, PillLink, StatusDot, Track } from "../components/kit";
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { DetailGrid, RecordList, StatusBadge, statusDotTone, WorkflowNote } from "../components/WorkflowUI";
-import { dateTime, money, shortId, windowState } from "../lib/format";
+import { checkReasonText, dateTime, deviceName, evidenceText, money, verificationTypeText, windowState } from "../lib/format";
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../lib/operator";
 
 const openVerification = `mutation OpenVerification($playerId:ID!,$type:String!,$evidenceReference:String!){openVerificationCase(playerId:$playerId,type:$type,evidenceReference:$evidenceReference)}`;
@@ -38,6 +38,8 @@ export async function CustomerDetailScreen({ playerId }: { playerId: string }) {
     prisma.notification.count({ where: { tenantId, playerId: player.id } }),
     caseIds.length ? prisma.verificationCheck.findMany({ where: { tenantId, verificationCaseId: { in: caseIds } }, orderBy: [{ attempt: "asc" }, { createdAt: "asc" }], select: { id: true, verificationCaseId: true, attempt: true, decision: true, reasonCode: true } }) : Promise.resolve([]),
   ]);
+  const amlOwners = [...new Set(player.from_AMLCase_player.map((item: any) => item.ownerId).filter(Boolean))] as string[];
+  const staffNames = new Map<string, string>((amlOwners.length ? await prisma.user.findMany({ where: { tenantId, id: { in: amlOwners } }, select: { id: true, name: true } }) : []).map((user: any) => [user.id, user.name || ""]));
   const checksByCase = new Map<string, any[]>();
   for (const check of checks as any[]) checksByCase.set(check.verificationCaseId, [...(checksByCase.get(check.verificationCaseId) ?? []), check]);
   const sessionState = (item: any) => item.revokedAt ? "REVOKED" : new Date(item.expiresAt) <= now ? "EXPIRED" : "ACTIVE";
@@ -54,15 +56,15 @@ export async function CustomerDetailScreen({ playerId }: { playerId: string }) {
   const tone = activeRestrictions.length ? "alert" : statusDotTone(player.status);
   const meta = `KYC ${String(player.kycStatus ?? "unknown").toLowerCase()} · ${activeRestrictions.length} restrictions · ${pendingCases.length} pending verification · ${openAml.length} AML open${closureOpen ? ` · closure ${String(closure.status).replaceAll("_", " ").toLowerCase()}` : ""}`;
 
-  return <OperatorShell active="Customers" detail title={playerDisplay(player, player.id).primary} tenantName={operator.tenantName} tone={tone} meta={meta}>
+  return <OperatorShell active="Customers" detail title={`Customer ${playerDisplay(player, player.id).account}`} tenantName={operator.tenantName} tone={tone} meta={meta}>
     <DetailGrid items={[
       { label: "Account", value: <span className="flex flex-wrap gap-x-3 gap-y-1"><StatusBadge value={player.status} />{activeRestrictions.length ? <StatusBadge value="RESTRICTED" /> : null}</span> },
-      { label: "KYC", value: <StatusBadge value={player.kycStatus} /> },
+      { label: "Identity check", value: <StatusBadge value={player.kycStatus} /> },
       { label: "Risk band", value: <StatusBadge value={player.riskBand} /> },
-      { label: "Latest geo", value: latestGeo ? <StatusBadge value={latestGeo.decision} /> : "No check" },
-      { label: "Wagers / payments", value: <Mono>{player._count.from_Wager_player} / {player._count.from_PaymentIntent_player}</Mono> },
+      { label: "Latest location check", value: latestGeo ? <StatusBadge value={latestGeo.decision} /> : "No check" },
+      { label: "Bets / payments", value: <Mono>{player._count.from_Wager_player} / {player._count.from_PaymentIntent_player}</Mono> },
       { label: "Cash wallets", value: !canFinance ? "Finance access required" : cashWallets.length ? <Mono>{cashWallets.length} · {cashWallets.map((account: any) => account.currency).join(", ")}</Mono> : "No cash wallet" },
-      { label: "Player ID", value: <Mono className="break-all text-xs">{player.id}</Mono> },
+      { label: "Sign-in email", value: playerDisplay(player, player.id).primary.startsWith("Guest") ? "No sign-in email" : playerDisplay(player, player.id).primary },
       { label: "Brand", value: player.brand?.name || "—" },
     ]} />
 
@@ -94,31 +96,31 @@ export async function CustomerDetailScreen({ playerId }: { playerId: string }) {
         { label: "Requested", value: <Mono>{dateTime(closure.requestedAt)}</Mono> },
         { label: "Cooling ends", value: <Mono>{dateTime(closure.coolingEndsAt)}</Mono> },
         { label: "Completed", value: <Mono>{dateTime(closure.completedAt)}</Mono> },
-        { label: "Closure ID", value: <Mono className="break-all text-xs">{shortId(closure.id)}</Mono> },
+        { label: "Requested", value: <Mono className="text-xs">{dateTime(closure.requestedAt)}</Mono> },
       ]} /> : <WorkflowNote title="No closure request" />}
     </section>
 
     <section className="min-w-0 space-y-3">
       <h2 className="text-sm font-semibold">Pending decisions<span className="ml-2 tabular-nums text-xs font-normal  text-muted-foreground">{pendingCases.length}</span></h2>
       {pendingCases.length
-        ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{pendingCases.map((item: any) => <MutationForm key={item.id} compact title={`${item.type} · ${shortId(item.id)}`} requireReview mutation={decideVerification} fields={[{ name: "caseId", label: "Case", type: "hidden", defaultValue: item.id }, { name: "decision", label: "Decision", type: "select", options: [{ label: "Approve", value: "APPROVED" }, { label: "Reject", value: "REJECTED" }] }, { name: "reason", label: "Decision reason" }]} submitLabel="Record decision" successMessage="Verification decision recorded." disabledReason={disabledReason} />)}</div>
+        ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{pendingCases.map((item: any) => <MutationForm key={item.id} compact title={`${verificationTypeText(item.type)} check · opened ${dateTime(item.createdAt)}`} requireReview mutation={decideVerification} fields={[{ name: "caseId", label: "Case", type: "hidden", defaultValue: item.id }, { name: "decision", label: "Decision", type: "select", options: [{ label: "Approve", value: "APPROVED" }, { label: "Reject", value: "REJECTED" }] }, { name: "reason", label: "Decision reason" }]} submitLabel="Record decision" successMessage="Verification decision recorded." disabledReason={disabledReason} />)}</div>
         : <WorkflowNote title="No pending verification" />}
     </section>
 
     <div className="grid gap-4 xl:grid-cols-2">
       <RecordList
         title="Verification cases"
-        columns={["Case", "Type", "Evidence", "State", "Checks"]}
-        rows={player.from_VerificationCase_player.map((item: any) => ({ id: item.id, status: item.status, cells: [<Mono key="case">{shortId(item.id)}</Mono>, item.type, <span key="evidence" className="break-all">{item.evidenceReference || "No reference"}</span>, <StatusBadge key="status" value={item.status} />, checksByCase.get(item.id)?.length
-          ? <ul key="checks" className="space-y-1">{checksByCase.get(item.id)!.map((check: any) => <li key={check.id} className="flex flex-wrap items-center justify-end gap-x-2 md:justify-start"><Mono className="text-xs">#{check.attempt ?? "—"}</Mono><StatusBadge value={check.decision} />{check.reasonCode ? <span className="break-all text-xs">{check.reasonCode}</span> : null}</li>)}</ul>
+        columns={["Opened", "Check", "Evidence", "State", "Results"]}
+        rows={player.from_VerificationCase_player.map((item: any) => ({ id: item.id, status: item.status, cells: [<Mono key="case" className="text-xs">{dateTime(item.createdAt)}</Mono>, verificationTypeText(item.type), <span key="evidence" className="break-words">{evidenceText(item.evidenceReference)}</span>, <StatusBadge key="status" value={item.status} />, checksByCase.get(item.id)?.length
+          ? <ul key="checks" className="space-y-1">{checksByCase.get(item.id)!.map((check: any) => <li key={check.id} className="flex flex-wrap items-center justify-end gap-x-2 md:justify-start"><span className="text-xs">Attempt {check.attempt ?? "—"}</span><StatusBadge value={check.decision} />{check.reasonCode ? <span className="text-xs">{checkReasonText(check.reasonCode)}</span> : null}</li>)}</ul>
           : "No checks"] }))}
         emptyTitle="No verification cases"
       />
       <RecordList
         title="AML cases"
         tone={openAml.length ? "wait" : undefined}
-        columns={["Case", "Risk", "Owner", "State"]}
-        rows={player.from_AMLCase_player.map((item: any) => ({ id: item.id, status: item.status, cells: [<Mono key="case">{shortId(item.id)}</Mono>, <StatusBadge key="risk" value={item.riskBand} />, item.ownerId ? <Mono key="owner">{shortId(item.ownerId)}</Mono> : "Unassigned", <StatusBadge key="state" value={item.status} />] }))}
+        columns={["Opened", "Risk", "Owner", "State"]}
+        rows={player.from_AMLCase_player.map((item: any) => ({ id: item.id, status: item.status, cells: [<Mono key="case" className="text-xs">{dateTime(item.createdAt)}</Mono>, <StatusBadge key="risk" value={item.riskBand} />, item.ownerId ? (staffNames.get(item.ownerId) || "Former staff member") : "Unassigned", <StatusBadge key="state" value={item.status} />] }))}
         emptyTitle="No AML cases"
       />
     </div>
@@ -219,7 +221,7 @@ export async function CustomerDetailScreen({ playerId }: { playerId: string }) {
           id: item.id,
           status: item.revokedAt ? "REVOKED" : "ACTIVE",
           cells: [
-            <span key="label" className="break-all">{item.label || "Unnamed device"}</span>,
+            <span key="label" className="break-words" title={item.label || undefined}>{deviceName(item.label)}</span>,
             <Mono key="first" className="text-xs">{dateTime(item.firstSeenAt)}</Mono>,
             <Mono key="last" className="text-xs">{dateTime(item.lastSeenAt)}</Mono>,
             <span key="state" className="flex flex-wrap items-center justify-end gap-x-2 md:justify-start"><StatusBadge value={item.revokedAt ? "REVOKED" : "ACTIVE"} />{item.revokedAt ? <Mono className="text-xs">{dateTime(item.revokedAt)}</Mono> : null}</span>,
