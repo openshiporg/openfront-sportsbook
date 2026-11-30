@@ -237,6 +237,10 @@ h3.tiptap-heading + h2.tiptap-heading {
   [data-slot="sidebar-menu-sub-button"] {
     min-height: 44px;
   }
+  [data-slot="sidebar-trigger"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
   [data-slot="sidebar-wrapper"] dl a,
   [data-slot="sidebar-wrapper"] main p > a,
   [data-slot="sidebar-wrapper"] main li > a {
@@ -252,5 +256,9 @@ h3.tiptap-heading + h2.tiptap-heading {
   [data-staff-standalone] :is(button, [role="button"], a) {
     min-height: 44px;
     min-width: 44px;
+  }
+  [data-staff-standalone] p > a {
+    display: inline-flex;
+    align-items: center;
   }
 }
