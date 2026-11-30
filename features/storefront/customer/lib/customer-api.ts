@@ -187,7 +187,7 @@ export function useFrozenSubmission() {
   return { submit, isUnresolved: (slot: string) => unresolved.includes(slot) }
 }
 
-const customerCopy: Record<string, string> = {
+export const customerCopy: Record<string, string> = {
   GEO_BLOCKED: "Betting isn't available in your location.",
   OPERATOR_NOT_LICENSED: "This operator hasn't finished licensing setup.",
   PAYMENTS_NOT_CONFIGURED: "This operator hasn't finished payments setup.",

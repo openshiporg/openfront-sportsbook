@@ -2,7 +2,7 @@ import { cageDepositsEnabled } from './cage-deposit'
 import type { Prisma, PrismaClient } from '../../keystone/prisma'
 import { withCurrentCustomer, type CustomerActor } from './auth'
 import { orderQuoteLegTerms } from './combination-wagering'
-import { currentGeoApproved } from './acceptance-gates'
+import { currentGeoApproved, currentKycApproved } from './acceptance-gates'
 import { projectCashOutState } from '../domain/cashout-economics'
 import { CustomerError } from './errors'
 import { resolveTenantCurrency } from './currency'
@@ -76,7 +76,8 @@ async function getCustomerSessionSummaryUnderAuthority(prisma: Prisma.Transactio
     currency: walletCurrency.code,
     currencyExponent: walletCurrency.exponent,
     availableMinor: projection?.availableMinor ?? '0',
-    kycStatus: player?.kycStatus ?? 'REQUIRED',
+    // Same rule as bet acceptance: an approved check that has lapsed does not count.
+    kycStatus: player && await currentKycApproved(prisma, actor.tenantId, player, new Date()) ? 'APPROVED' : player?.kycStatus === 'APPROVED' ? 'EXPIRED' : player?.kycStatus ?? 'REQUIRED',
     geoStatus,
     selfExcluded: Boolean(exclusion),
     accountStatus: player?.status ?? 'ACTIVE',
@@ -301,7 +302,8 @@ async function getResponsiblePlayUnderAuthority(prisma: Prisma.TransactionClient
     selfExclusion: current ? item(current) : null,
     history: history.map(item),
     wageringRestricted: Boolean(current || restriction),
-    kycStatus: player?.kycStatus ?? 'REQUIRED',
+    // Same rule as bet acceptance: an approved check that has lapsed does not count.
+    kycStatus: player && await currentKycApproved(prisma, actor.tenantId, player, new Date()) ? 'APPROVED' : player?.kycStatus === 'APPROVED' ? 'EXPIRED' : player?.kycStatus ?? 'REQUIRED',
     geoStatus,
   }
 }

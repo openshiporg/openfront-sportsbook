@@ -65,6 +65,6 @@ export function ResultOutcomeEditor({ eventId, eventLabel, markets, mutation, di
         </fieldset>)}
       </div>
     </section>
-    <MutationForm title="Save result" mutation={mutation} fields={[{ name: "eventId", label: "Event", type: "hidden", defaultValue: eventId }, { name: "payload", label: "Canonical result", type: "hidden", defaultValue: payload }]} submitLabel="Save result for approval" successMessage="Result saved. Now request approval below." disabledReason={disabledReason ?? (rows.length === 0 ? "No selections to result." : missing.length ? `Set an outcome for ${missing.length} more selection${missing.length === 1 ? "" : "s"}.` : undefined)} />
+    <MutationForm title="Save result" mutation={mutation} fields={[{ name: "eventId", label: "Event", type: "hidden", defaultValue: eventId }, { name: "payload", label: "Canonical result", type: "hidden", defaultValue: payload }]} submitLabel="Save result for approval" successMessage="Result saved. Any of its markets still open were closed to betting. Now request approval below." disabledReason={disabledReason ?? (rows.length === 0 ? "No selections to result." : missing.length ? `Set an outcome for ${missing.length} more selection${missing.length === 1 ? "" : "s"}.` : undefined)} />
   </div>;
 }

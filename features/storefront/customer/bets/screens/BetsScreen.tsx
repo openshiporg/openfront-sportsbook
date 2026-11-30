@@ -6,7 +6,7 @@ import type { BetsResponse, CustomerSessionSummary } from '@/features/sportsbook
 import { AccountPageHeader, AuthenticationRequired, ErrorPanel, LoadingPanel, isClosedError } from '../../components/AccountStates'
 import { CustomerShell } from '../../components/CustomerShell'
 import { Dot, Empty, Ledger, Notice, Pill, PillLink, Track, label, toneFor } from '../../components/kit'
-import { customerApi, formatDate, formatMinor, formatOdds, partLabel, shortId, useCustomerResource, useFrozenSubmission, customerMessage } from '../../lib/customer-api'
+import { customerApi, formatDate, formatMinor, formatOdds, partLabel, shortId, useCustomerResource, useFrozenSubmission, customerMessage, customerCopy } from '../../lib/customer-api'
 
 type CashOffer={offerId:string;wagerId:string;amountMinor:string;currency:string;portionNumerator:string;portionDenominator:string;feeMinor:string;valuationHash:string;expiresAt:string}
 export function BetsScreen() {
@@ -40,7 +40,7 @@ export function BetsScreen() {
             {bet.parts.length>1&&<ul className="mt-3 space-y-1 tabular-nums text-xs">{bet.parts.map((part,_i,all)=><li key={part.id} className="flex flex-wrap justify-between gap-2"><span className="text-sb-mute"><Dot tone={toneFor(part.status)} />{partLabel(part.key,all.length)} · {formatMinor(part.stakeMinor,bet.currency)} @ {formatOdds(part.decimalOdds)}</span><span>{formatMinor(part.potentialReturnMinor,bet.currency)}</span></li>)}</ul>}
             {bet.cashOut&&<p className="mt-3 text-xs font-semibold"><Dot tone="win" />Cash-out {bet.cashOut.acceptedPortion} · <span className="tabular-nums">{formatMinor(bet.cashOut.acceptedMinor,bet.currency)}</span></p>}
             {bet.cashOutHistory.length>0&&<div className="mt-3"><p className="text-xs font-semibold  text-sb-mute">Cash-out history</p><ul className="mt-1.5 space-y-1 tabular-nums text-xs text-sb-mute">{bet.cashOutHistory.map(item=><li key={item.id} className="break-all">{item.reversalOfId?`Reversal of ${shortId(item.reversalOfId)}`:item.reversedById?`Reversed by ${shortId(item.reversedById)}`:'Accepted'} · {formatMinor(item.amountMinor,item.currency)} · {formatDate(item.acceptedAt)}</li>)}</ul></div>}
-            {bet.rejectionCode && <p role="status" className="mt-3 text-xs font-semibold text-red-800"><Dot tone="alert" />{bet.rejectionCode==='PARTIAL_ACCEPTANCE'?`Partial acceptance · rejected parts ${bet.rejectedPartIndexes.join(', ')}`:`Rejected · ${bet.rejectionCode.replaceAll('_', ' ').toLowerCase()}`}</p>}
+            {bet.rejectionCode && <p role="status" className="mt-3 text-xs font-semibold text-red-800"><Dot tone="alert" />{bet.rejectionCode==='PARTIAL_ACCEPTANCE'?`Partly accepted · parts not accepted: ${bet.rejectedPartIndexes.map((index:number)=>`#${Number(index)+1}`).join(', ')}`:`Not accepted. ${customerCopy[bet.rejectionCode]??'No stake was taken.'}`}</p>}
           </div>
           <dl className="sb-tear grid grid-cols-2 gap-x-4 gap-y-3 bg-sb-paper/60 p-4 text-sm md:border-l md:border-t-0 md: md:border-sb-line md:p-5 md:before:hidden md:after:hidden md:grid-cols-1">
             <div><dt className="text-xs font-semibold  text-sb-mute">Stake</dt><dd className="mt-0.5 tabular-nums text-lg font-semibold ">{formatMinor(bet.stakeMinor, bet.currency)}</dd></div>
