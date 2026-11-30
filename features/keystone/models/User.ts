@@ -68,6 +68,7 @@ export const User = list({
     }),
     tenant: relationship({
       ref: 'Tenant',
+      label: 'Operator',
       access: userOwnershipAccess,
     }),
     ...trackingFields,

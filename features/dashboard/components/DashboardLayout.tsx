@@ -54,6 +54,8 @@ interface DashboardLayoutProps {
   children: React.ReactNode
   adminMeta?: any
   authenticatedItem?: any
+  /** The operator's name and logo, rendered on the server, shown at the top of the staff sidebar. */
+  brand?: React.ReactNode
 }
 
 function FloatingChatButton() {
@@ -83,7 +85,7 @@ function FloatingChatButton() {
   )
 }
 
-function DashboardLayoutContent({ children, adminMeta, authenticatedItem }: DashboardLayoutProps) {
+function DashboardLayoutContent({ children, adminMeta, authenticatedItem, brand }: DashboardLayoutProps) {
   const [isOnboardingDialogOpen, setIsOnboardingDialogOpen] = React.useState(false)
 
   return (
@@ -91,6 +93,7 @@ function DashboardLayoutContent({ children, adminMeta, authenticatedItem }: Dash
       <Sidebar
         adminMeta={adminMeta}
         user={authenticatedItem}
+        brand={brand}
         onOpenDialog={() => setIsOnboardingDialogOpen(true)}
       />      
       {/* pb-20 keeps the last rows and fields clear of the floating assistant button */}
@@ -129,7 +132,7 @@ function ChatModeProvider({ children, user }: { children: React.ReactNode; user?
   )
 }
 
-export function DashboardLayout({ children, adminMeta, authenticatedItem }: DashboardLayoutProps) {
+export function DashboardLayout({ children, adminMeta, authenticatedItem, brand }: DashboardLayoutProps) {
   return (
     <ErrorBoundary>
       <QueryProvider>
@@ -138,7 +141,7 @@ export function DashboardLayout({ children, adminMeta, authenticatedItem }: Dash
             <AiConfigProvider>
               <ChatModeProvider user={authenticatedItem}>
                 <SidebarProvider defaultOpenRight={false}>
-                  <DashboardLayoutContent adminMeta={adminMeta} authenticatedItem={authenticatedItem}>
+                  <DashboardLayoutContent adminMeta={adminMeta} authenticatedItem={authenticatedItem} brand={brand}>
                     {children}
                   </DashboardLayoutContent>
                 </SidebarProvider>

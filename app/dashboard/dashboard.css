@@ -229,3 +229,28 @@ h3.tiptap-heading + h2.tiptap-heading {
     display: none;
   }
 }
+
+/* Phones: sidebar links, links inside record details, and the sign-in, reset and no-access pages
+   (which sit outside the sidebar) are 44px targets too. */
+@media (max-width: 767px) {
+  [data-slot="sidebar-menu-button"],
+  [data-slot="sidebar-menu-sub-button"] {
+    min-height: 44px;
+  }
+  [data-slot="sidebar-wrapper"] dl a,
+  [data-slot="sidebar-wrapper"] main p > a,
+  [data-slot="sidebar-wrapper"] main li > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  [data-staff-standalone] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  [data-staff-standalone] :is(button, [role="button"], a) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

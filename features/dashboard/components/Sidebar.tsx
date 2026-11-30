@@ -60,9 +60,10 @@ interface SidebarProps {
   adminMeta: AdminMeta | null
   user?: User | null
   onOpenDialog?: () => void
+  brand?: React.ReactNode
 }
 
-export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
+export function Sidebar({ adminMeta, user, onOpenDialog, brand }: SidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar()
   const pathname = usePathname()
   const { basePath } = useDashboard()
@@ -124,7 +125,7 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
       <SidebarHeader>
         <SidebarMenuButton asChild>
           <div className="group-has-[[data-collapsible=icon]]/sidebar-wrapper:hidden p-1.5">
-            <Logo variant="sidebar" />
+            {brand ?? <Logo variant="sidebar" />}
           </div>
         </SidebarMenuButton>
         <SidebarMenuButton asChild>

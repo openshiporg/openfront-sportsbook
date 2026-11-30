@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { DashboardLayout } from '@/features/dashboard/components/DashboardLayout';
 import { getAdminMetaAction, getAuthenticatedUser } from '@/features/dashboard/actions';
+import { StaffBrand } from '@/features/dashboard/components/StaffBrand';
 
 export default async function ListLayout({ children }: { children: React.ReactNode }) {
   // Fetch adminMeta and user data server-side to avoid loading states
@@ -14,7 +15,7 @@ export default async function ListLayout({ children }: { children: React.ReactNo
   const user = userResponse.success ? userResponse.data?.authenticatedItem : null;
 
   return (
-    <DashboardLayout adminMeta={adminMeta} authenticatedItem={user}>
+    <DashboardLayout adminMeta={adminMeta} authenticatedItem={user} brand={<StaffBrand compact label="Staff" />}>
       {children}
     </DashboardLayout>
   );
