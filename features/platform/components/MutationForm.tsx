@@ -162,6 +162,7 @@ class AmbiguousOutcome extends Error {}
 const refusalCopy: Record<string, string> = {
   EVENT_NOT_STARTED: "The event hasn't started. Results are taken after kick-off.",
   MARKET_STILL_OPEN: "Suspend or close the market before entering its result.",
+  MARKET_NOT_OPEN: "That market is already closed or settled, so there is nothing to suspend or close.",
   DUAL_CONTROL_REQUIRED: "Needs approval by a different operator.",
   MFA_REQUIRED: "Verify MFA on Operator security first.",
   AUTHENTICATION_REQUIRED: "Sign in again to continue.",
