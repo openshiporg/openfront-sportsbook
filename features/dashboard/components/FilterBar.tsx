@@ -144,9 +144,10 @@ export function FilterBar({ list, selectedFields = new Set() }: FilterBarProps) 
           {!list.hideCreate && (
             <Link
               href={`${basePath}/${list.path}/create`}
+              aria-label={`Create ${list.singular}`}
               className={cn(
                 buttonVariants({ size: "icon" }),
-                "lg:px-4 lg:py-2 lg:w-auto rounded-lg"
+                "size-11 lg:size-9 lg:px-4 lg:py-2 lg:w-auto rounded-lg"
               )}
             >
               <CirclePlus />
