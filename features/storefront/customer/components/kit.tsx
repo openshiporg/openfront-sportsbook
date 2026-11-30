@@ -105,7 +105,7 @@ export function Readouts({ items, className }: { items: Array<{ label: string; v
     {items.map(item => <div key={item.label} className="min-w-0 py-3.5">
       <dt className="truncate text-xs font-semibold text-sb-mute">{item.tone ? <Dot tone={item.tone} /> : null}{item.label}</dt>
       <dd className="mt-1 truncate text-xl font-semibold tabular-nums text-sb-ink sm:text-2xl">{item.value}</dd>
-      {item.sub ? <dd className="mt-0.5 truncate text-xs text-sb-mute">{item.sub}</dd> : null}
+      {item.sub ? <dd className="mt-0.5 text-pretty break-words text-xs text-sb-mute">{item.sub}</dd> : null}
     </div>)}
   </dl>
 }

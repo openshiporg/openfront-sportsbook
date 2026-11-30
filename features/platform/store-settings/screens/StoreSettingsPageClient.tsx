@@ -50,7 +50,7 @@ function StorefrontHeaderPreview({ name, logoIcon, logoColor }: { name: string; 
             dangerouslySetInnerHTML={{ __html: logoIcon }}
             className="h-7 w-6 shrink-0 [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
           />
-          <span className="min-w-0 truncate font-sb-display text-2xl font-bold uppercase leading-none tracking-wide">
+          <span className="min-w-0 truncate font-sb-display text-lg font-bold uppercase leading-none tracking-wide sm:text-2xl">
             {name || 'Sportsbook'}
           </span>
           <span aria-hidden="true" className="ml-4 hidden items-center gap-1 rounded-[4px] bg-white/5 p-1 ring-1 ring-inset ring-white/10 lg:inline-flex">
@@ -135,7 +135,7 @@ export function StoreSettingsPageClient({
   const disabled = isLoading || Boolean(disabledReason);
 
   return (
-    <div className="min-w-0 space-y-5 pb-24 md:pb-0">
+    <div className="min-w-0 space-y-5">
       <StorefrontHeaderPreview name={name} logoIcon={logoIcon} logoColor={logoColor} />
 
       <div className="grid min-w-0 gap-5 rounded-[4px] border bg-card p-4 text-card-foreground">
