@@ -1,8 +1,9 @@
 import { ExternalGateNotice, OperatorShell, TenantRequired } from '../components/OperatorShell'
 import { MutationForm } from '../components/MutationForm'
+import { accountNumber } from "@/features/sportsbook/domain/references";
 import { Mono } from '../components/kit'
 import { MetricGrid, RecordList, StatusBadge } from '../components/WorkflowUI'
-import { dateTime, shortId } from '../lib/format'
+import { dateTime, statusText } from '../lib/format'
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from '../lib/operator'
 
 const OPEN_SCREENING = ['POTENTIAL', 'REVIEW', 'CONFIRMED']
@@ -60,7 +61,7 @@ export async function ComplianceScreen() {
           id: item.id,
           status: item.status,
           href: item.playerId ? `/dashboard/platform/customers/${item.playerId}` : undefined,
-          cells: [<Mono key="case" className="break-all">{shortId(item.id)}</Mono>, item.type ?? '—', item.playerId ? <Mono key="player" className="break-all">{shortId(item.playerId)}</Mono> : '—', dateTime(item.createdAt)],
+          cells: [<Mono key="case" className="text-xs">{dateTime(item.createdAt)}</Mono>, statusText(item.type ?? '—'), item.playerId ? <Mono key="player" className="break-all">{accountNumber(item.playerId)}</Mono> : '—', dateTime(item.createdAt)],
         }))}
         emptyTitle="No pending verification"
       />
@@ -72,14 +73,14 @@ export async function ComplianceScreen() {
         title="Screening hits"
         tone={openScreening.length ? 'alert' : undefined}
         columns={['Reference', 'Type', 'Evidence', 'State']}
-        rows={openFirst(screening, (item: any) => OPEN_SCREENING.includes(item.status)).map((item: any) => ({ id: item.id, status: item.status, cells: [<Mono key="ref" className="break-all">{shortId(item.id)}</Mono>, item.screeningType, <span key="evidence" className="break-all">{item.evidenceReference}</span>, <StatusBadge key="state" value={item.status} />] }))}
+        rows={openFirst(screening, (item: any) => OPEN_SCREENING.includes(item.status)).map((item: any) => ({ id: item.id, status: item.status, cells: [<Mono key="ref" className="text-xs">{dateTime(item.createdAt)}</Mono>, statusText(item.screeningType), <span key="evidence" className="break-all">{item.evidenceReference}</span>, <StatusBadge key="state" value={item.status} />] }))}
         emptyTitle="No screening hits"
       />
       <RecordList
         title="Integrity cases"
         tone={openIntegrity.length ? 'alert' : undefined}
         columns={['Case', 'Type', 'Severity', 'State']}
-        rows={openFirst(integrity, (item: any) => !CLOSED_INTEGRITY.includes(item.status)).map((item: any) => ({ id: item.id, status: item.status, cells: [<Mono key="case" className="break-all">{shortId(item.id)}</Mono>, item.type, <StatusBadge key="severity" value={item.severity} />, <StatusBadge key="status" value={item.status} />] }))}
+        rows={openFirst(integrity, (item: any) => !CLOSED_INTEGRITY.includes(item.status)).map((item: any) => ({ id: item.id, status: item.status, cells: [<Mono key="case" className="text-xs">{dateTime(item.createdAt)}</Mono>, statusText(item.type), <StatusBadge key="severity" value={item.severity} />, <StatusBadge key="status" value={item.status} />] }))}
         emptyTitle="No integrity cases"
       />
     </div>
@@ -89,10 +90,10 @@ export async function ComplianceScreen() {
         title="Privacy requests"
         tone={openPrivacy.length ? 'wait' : undefined}
         columns={['Request', 'Type', 'Due', 'State']}
-        rows={openFirst(privacy, (item: any) => !CLOSED_PRIVACY.includes(item.status)).map((item: any) => ({ id: item.id, status: item.status, cells: [<Mono key="req" className="break-all">{shortId(item.id)}</Mono>, item.type, <Mono key="due">{dateTime(item.dueAt)}</Mono>, <StatusBadge key="status" value={item.status} />] }))}
+        rows={openFirst(privacy, (item: any) => !CLOSED_PRIVACY.includes(item.status)).map((item: any) => ({ id: item.id, status: item.status, cells: [<Mono key="req" className="text-xs">{dateTime(item.createdAt)}</Mono>, statusText(item.type), <Mono key="due">{dateTime(item.dueAt)}</Mono>, <StatusBadge key="status" value={item.status} />] }))}
         emptyTitle="No privacy requests"
       />
-      <MutationForm compact requireReview title="Process privacy request" mutation={`mutation($requestId:ID!,$status:String!,$reason:String!,$artifactReference:String){transitionPrivacyRequest(requestId:$requestId,status:$status,reason:$reason,artifactReference:$artifactReference)}`} fields={[{ name: 'requestId', label: 'Privacy request', type: 'select', options: privacy.filter((item: any) => !CLOSED_PRIVACY.includes(item.status)).map((item: any) => ({ label: `${shortId(item.id)} · ${item.type} · ${item.status} · due ${dateTime(item.dueAt)}`, value: item.id })) }, { name: 'status', label: 'Next state', type: 'select', options: [{ label: 'Verifying identity', value: 'VERIFYING' }, { label: 'In progress', value: 'IN_PROGRESS' }, { label: 'Completed', value: 'COMPLETED' }, { label: 'Denied', value: 'DENIED' }] }, { name: 'reason', label: 'Decision reason', type: 'textarea' }, { name: 'artifactReference', label: 'Response artifact reference', required: false }]} submitLabel="Record privacy step" successMessage="Privacy request updated." />
+      <MutationForm compact requireReview title="Process privacy request" mutation={`mutation($requestId:ID!,$status:String!,$reason:String!,$artifactReference:String){transitionPrivacyRequest(requestId:$requestId,status:$status,reason:$reason,artifactReference:$artifactReference)}`} fields={[{ name: 'requestId', label: 'Privacy request', type: 'select', options: privacy.filter((item: any) => !CLOSED_PRIVACY.includes(item.status)).map((item: any) => ({ label: `${statusText(item.type)} · opened ${dateTime(item.createdAt)} · ${item.status} · due ${dateTime(item.dueAt)}`, value: item.id })) }, { name: 'status', label: 'Next state', type: 'select', options: [{ label: 'Verifying identity', value: 'VERIFYING' }, { label: 'In progress', value: 'IN_PROGRESS' }, { label: 'Completed', value: 'COMPLETED' }, { label: 'Denied', value: 'DENIED' }] }, { name: 'reason', label: 'Decision reason', type: 'textarea' }, { name: 'artifactReference', label: 'Response artifact reference', required: false }]} submitLabel="Record privacy step" successMessage="Privacy request updated." />
     </div>
 
     <section className="min-w-0 space-y-3">
@@ -100,7 +101,7 @@ export async function ComplianceScreen() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <MutationForm compact title="Open verification case" mutation={`mutation($playerId:ID!,$type:String!,$evidenceReference:String!){openVerificationCase(playerId:$playerId,type:$type,evidenceReference:$evidenceReference)}`} fields={[{ name: 'playerId', label: 'Player ID' }, { name: 'type', label: 'Type', type: 'select', options: ['KYC', 'AGE', 'ADDRESS'].map(value => ({ label: value, value })) }, { name: 'evidenceReference', label: 'Evidence reference' }]} submitLabel="Open case" successMessage="Verification case opened." />
         <MutationForm compact title="Review AML risk" mutation={`mutation($playerId:ID!,$status:String!,$riskBand:String!,$reason:String!){reviewAMLCase(playerId:$playerId,status:$status,riskBand:$riskBand,reason:$reason)}`} fields={[{ name: 'playerId', label: 'Player ID' }, { name: 'status', label: 'Case state', type: 'select', options: ['OPEN', 'REVIEW', 'CLOSED'].map(value => ({ label: value, value })) }, { name: 'riskBand', label: 'Risk band', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH'].map(value => ({ label: value, value })) }, { name: 'reason', label: 'Restricted reason' }]} submitLabel="Update case" successMessage="AML case updated and audited." />
-        <MutationForm compact title="Record screening" description="Sanctions / PEP" mutation={`mutation($playerId:ID!,$screeningType:String!,$status:String!,$reason:String!,$evidenceReference:String!){recordComplianceScreening(playerId:$playerId,screeningType:$screeningType,status:$status,reason:$reason,evidenceReference:$evidenceReference)}`} fields={[{ name: 'playerId', label: 'Player', type: 'select', options: players.map((item: any) => ({ label: shortId(item.id), value: item.id })) }, { name: 'screeningType', label: 'Screening type', type: 'select', options: ['SANCTIONS', 'PEP', 'ADVERSE_MEDIA', 'SOURCE_OF_FUNDS'].map(value => ({ label: value, value })) }, { name: 'status', label: 'Decision', type: 'select', options: ['POTENTIAL', 'REVIEW', 'CONFIRMED', 'CLEARED', 'FALSE_POSITIVE'].map(value => ({ label: value, value })) }, { name: 'reason', label: 'Disposition reason' }, { name: 'evidenceReference', label: 'Restricted evidence reference' }]} submitLabel="Record screening" successMessage="Screening result and restrictions saved." />
+        <MutationForm compact title="Record screening" description="Sanctions / PEP" mutation={`mutation($playerId:ID!,$screeningType:String!,$status:String!,$reason:String!,$evidenceReference:String!){recordComplianceScreening(playerId:$playerId,screeningType:$screeningType,status:$status,reason:$reason,evidenceReference:$evidenceReference)}`} fields={[{ name: 'playerId', label: 'Player', type: 'select', options: players.map((item: any) => ({ label: accountNumber(item.id), value: item.id })) }, { name: 'screeningType', label: 'Screening type', type: 'select', options: ['SANCTIONS', 'PEP', 'ADVERSE_MEDIA', 'SOURCE_OF_FUNDS'].map(value => ({ label: value, value })) }, { name: 'status', label: 'Decision', type: 'select', options: ['POTENTIAL', 'REVIEW', 'CONFIRMED', 'CLEARED', 'FALSE_POSITIVE'].map(value => ({ label: value, value })) }, { name: 'reason', label: 'Disposition reason' }, { name: 'evidenceReference', label: 'Restricted evidence reference' }]} submitLabel="Record screening" successMessage="Screening result and restrictions saved." />
       </div>
     </section>
 
@@ -115,7 +116,7 @@ export async function ComplianceScreen() {
           status: item.kycStatus,
           href: `/dashboard/platform/customers/${item.id}`,
           cells: [
-            <span key="player"><Mono className="break-all font-semibold">{shortId(item.id)}</Mono><span className="block text-xs font-normal text-muted-foreground">{item.locale} · {item.riskBand}</span></span>,
+            <span key="player"><Mono className="break-all font-semibold">{accountNumber(item.id)}</Mono><span className="block text-xs font-normal text-muted-foreground">{item.locale} · {item.riskBand}</span></span>,
             <StatusBadge key="kyc" value={item.kycStatus} />,
             latestGeo ? <div key="geo"><StatusBadge value={latestGeo.decision} /><p className="mt-1 tabular-nums text-xs  text-muted-foreground">{dateTime(latestGeo.checkedAt)}</p></div> : <span key="geo">No check</span>,
             activeRestrictions.length ? <Mono key="restrictions">{activeRestrictions.length} active</Mono> : 'None',

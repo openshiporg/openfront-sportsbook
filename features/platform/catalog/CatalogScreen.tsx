@@ -1,6 +1,6 @@
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { ReadFailed } from "../components/ReadFailed";
-import { dateTime, displayTimeZone, shortId } from "../lib/format";
+import { dateTime, displayTimeZone } from "../lib/format";
 import { searchFrom } from "../lib/graphql";
 import { getOperatorContext, notFoundWhenForbidden } from "../lib/operator";
 import { allowedParam, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from "../lib/paging";
@@ -22,9 +22,9 @@ export async function CatalogScreen({ searchParams }: { searchParams?: PlatformS
   const result = await getCatalog({ page, pageSize: PLATFORM_PAGE_SIZE, search, status, competitionSearch });
   return <OperatorShell active="Catalog" title="Catalog" tone={result.success ? (result.data.pendingMappings ? "wait" : "ok") : "alert"} meta={result.success ? `${result.data.allEvents} events · ${result.data.markets} markets · ${result.data.pendingMappings} mappings pending` : undefined} tenantName={operator.tenantName}>
     {result.success ? <CatalogPageClient data={{
-      rows: result.data.events.map((event) => ({ id: event.id, name: event.name || shortId(event.id), reference: shortId(event.externalKey || event.id), competition: event.competition?.name || "Unassigned", startsAt: dateTime(event.startAt), status: event.status })),
+      rows: result.data.events.map((event) => ({ id: event.id, name: event.name || 'Unnamed event', reference: event.externalKey || '—', competition: event.competition?.name || "Unassigned", startsAt: dateTime(event.startAt), status: event.status })),
       total: result.data.total, allEvents: result.data.allEvents, markets: result.data.markets, allCompetitions: result.data.allCompetitions, pendingMappings: result.data.pendingMappings,
-      competitionOptions: result.data.competitions.map((competition) => ({ label: `${competition.sport?.name || "Sport"} · ${competition.name || shortId(competition.id)}`, value: competition.id })),
+      competitionOptions: result.data.competitions.map((competition) => ({ label: `${competition.sport?.name || "Sport"} · ${competition.name || 'Unnamed competition'}`, value: competition.id })),
       competitionTotal: result.data.competitionTotal, competitionSearch,
       definitionOptions: Array.from(new Map(result.data.definitions.filter((definition) => definition.key).map((definition) => [definition.key as string, { label: definition.sportKey && definition.sportKey !== "*" ? `${definition.name} · ${definition.sportKey}` : `${definition.name} · all sports`, value: definition.key as string }])).values()),
       timeZone: displayTimeZone(),

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { MutationForm } from "../components/MutationForm";
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { ReadFailed } from "../components/ReadFailed";
-import { statusText, dateTime, displayTimeZone, money, moneyTotals, shortId } from "../lib/format";
+import { statusText, dateTime, displayTimeZone, money, moneyTotals, journalTypeName } from "../lib/format";
 import { getOperatorContext, notFoundWhenForbidden } from "../lib/operator";
 import { playerLabels, playerLabelText } from "../lib/players";
 import { pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from "../lib/paging";
@@ -38,7 +38,7 @@ export async function FinanceScreen({ searchParams }: { searchParams?: PlatformS
   ]);
   const available = cash.totals;
   const unprojected = cash.accounts - cash.projected;
-  const journalRows = data.journals.map((journal) => { const sides = journalSides(sidesByJournal.get(journal.id) ?? []); return { id: journal.id, reference: shortId(journal.id), effectiveAt: dateTime(journal.effectiveAt), type: journal.type ? statusText(journal.type) : "—", amounts: [...sides.entries()].map(([currency, side]) => `${money(side.debit, currency || null)} / ${money(side.credit, currency || null)}`).join(" · ") || "No entries", state: journalIsBalanced(sides) ? journal.status || "UNKNOWN" : "UNBALANCED", balanced: journalIsBalanced(sides) }; });
+  const journalRows = data.journals.map((journal) => { const sides = journalSides(sidesByJournal.get(journal.id) ?? []); return { id: journal.id, reference: journalTypeName(journal.type), effectiveAt: dateTime(journal.effectiveAt), type: journal.type ? statusText(journal.type) : "—", amounts: [...sides.entries()].map(([currency, side]) => `${money(side.debit, currency || null)} / ${money(side.credit, currency || null)}`).join(" · ") || "No entries", state: journalIsBalanced(sides) ? journal.status || "UNKNOWN" : "UNBALANCED", balanced: journalIsBalanced(sides) }; });
   const canFinance = operator.capabilities.canManageFinance;
   const forms = <div className="grid gap-4 xl:grid-cols-2">
       <MutationForm title="Run ledger reconciliation" mutation={reconMutation} fields={[{ name: "type", label: "Control", type: "select", options: [{ label: "Journal balance", value: "JOURNAL_BALANCE" }, { label: "Daily close", value: "DAILY_CLOSE" }] }, { name: "windowFrom", label: `From (${displayTimeZone()})`, type: "datetime-local" }, { name: "windowTo", label: `To (${displayTimeZone()})`, type: "datetime-local", help: "No DST-gap times; repeated DST times need an offset" }]} submitLabel="Run reconciliation" successMessage="Reconciliation run completed." disabledReason={canFinance ? undefined : "Your role does not include finance capability."} /></div>;
@@ -55,9 +55,9 @@ export async function FinanceScreen({ searchParams }: { searchParams?: PlatformS
     },
     journals: journalRows.map(({ balanced: _balanced, ...row }) => row),
     journalPage: { ...journals, total: data.journalTotal },
-    runs: data.runs.map((run) => { const differences = differencesByRun.get(run.id) ?? new Map<string, bigint>(); return { id: run.id, reference: shortId(run.id), window: `${run.type || "—"} · ${dateTime(run.windowFrom)} → ${dateTime(run.windowTo)}`, difference: differences.size ? moneyTotals(differences) : "None", status: run.status }; }),
+    runs: data.runs.map((run) => { const differences = differencesByRun.get(run.id) ?? new Map<string, bigint>(); return { id: run.id, reference: dateTime(run.windowTo), window: `${run.type || "—"} · ${dateTime(run.windowFrom)} → ${dateTime(run.windowTo)}`, difference: differences.size ? moneyTotals(differences) : "None", status: run.status }; }),
     runPage: { ...runs, total: data.runTotal },
-    payments: data.payments.map((payment) => ({ id: payment.id, player: payment.player?.id ? playerLabelText(financePlayers.get(payment.player.id)) : (operator.capabilities.canManageCompliance ? "Unknown player" : "Player hidden"), type: `${payment.type || "—"} · ${shortId(payment.id)}`, amount: `${money(payment.amountMinor, payment.currency)} · ${dateTime(payment.createdAt)}`, status: payment.status })),
+    payments: data.payments.map((payment) => ({ id: payment.id, player: payment.player?.id ? playerLabelText(financePlayers.get(payment.player.id)) : (operator.capabilities.canManageCompliance ? "Unknown player" : "Player hidden"), type: `${statusText(payment.type || "—")}`, amount: `${money(payment.amountMinor, payment.currency)} · ${dateTime(payment.createdAt)}`, status: payment.status })),
     paymentPage: { ...payments, total: data.paymentTotal },
   }} />, financeState);
 }

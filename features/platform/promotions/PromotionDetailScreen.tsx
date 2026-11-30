@@ -4,7 +4,8 @@ import { ExternalGateNotice, OperatorShell, TenantRequired } from '../components
 import { MutationForm } from '../components/MutationForm'
 import { Mono, PillLink, Track } from '../components/kit'
 import { DetailGrid, MetricGrid, RecordList, StatusBadge, statusDotTone, WorkflowNote } from '../components/WorkflowUI'
-import { dateTime, jsonText, money, shortId } from '../lib/format'
+import { dateTime, jsonText, money } from '../lib/format'
+import { accountNumber } from '@/features/sportsbook/domain/references'
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from '../lib/operator'
 import { hrefWith, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from '../lib/paging'
 
@@ -74,7 +75,7 @@ export async function PromotionDetailScreen({ promotionId, searchParams }: { pro
   const isDraft = promotion.status === 'DRAFT'
   const basePath = `/dashboard/platform/promotions/${promotion.id}`
   const linkClass = 'underline underline-offset-2 hover:text-foreground'
-  const playerLink = (player: any, playerId: string) => <Link className={linkClass} href={`/dashboard/platform/customers/${playerId}`}>{player?.subject || shortId(playerId)}</Link>
+  const playerLink = (player: any, playerId: string) => <Link className={linkClass} href={`/dashboard/platform/customers/${playerId}`}>{accountNumber(playerId)}</Link>
   const statusLabel = String(promotion.status ?? 'unknown').toLowerCase()
   const typeLabel = String(promotion.type ?? '—').replaceAll('_', ' ').toLowerCase()
 
@@ -102,7 +103,7 @@ export async function PromotionDetailScreen({ promotionId, searchParams }: { pro
       { label: 'Ends', value: <Mono>{dateTime(promotion.endsAt)}</Mono> },
       { label: 'Brand · jurisdiction', value: `${promotion.brand?.name || 'All brands'} · ${promotion.jurisdiction?.code || 'All jurisdictions'}` },
       { label: 'Terms', value: <span><Mono>{promotion.termsVersion || '—'}</Mono><span className="block text-xs text-muted-foreground">{promotion.termsHash ? 'Sealed when published' : 'Not sealed'}</span></span> },
-      { label: 'Approval', value: approval ? <span className="flex flex-wrap items-center gap-2"><StatusBadge value={approval.status} /><Link className={`tabular-nums text-xs ${linkClass}`} href="/dashboard/platform/approvals">{shortId(approval.id)}</Link></span> : 'None' },
+      { label: 'Approval', value: approval ? <span className="flex flex-wrap items-center gap-2"><StatusBadge value={approval.status} /><Link className={`tabular-nums text-xs ${linkClass}`} href="/dashboard/platform/approvals">Open approvals</Link></span> : 'None' },
       { label: 'Budget versions', value: <Link className={`tabular-nums ${linkClass}`} href={hrefWith('/dashboard/platform/promotions', { campaign: promotion.id }) + '#budget-history'}>{budgetVersions}</Link> },
     ]} />
 
@@ -110,7 +111,7 @@ export async function PromotionDetailScreen({ promotionId, searchParams }: { pro
       <h2 id="promotion-activation" className="text-sm font-semibold">Activation</h2>
       <div className="grid gap-4 lg:grid-cols-2">
         <MutationForm compact title="Request activation" mutation={requestActivationMutation} fields={[{ name: 'promotionId', label: 'Promotion', type: 'hidden', defaultValue: promotion.id }, { name: 'reason', label: 'Reason' }]} submitLabel="Request approval" successMessage="Activation approval requested." />
-        <MutationForm compact title="Apply approved activation" mutation={applyActivationMutation} fields={[{ name: 'promotionId', label: 'Promotion', type: 'hidden', defaultValue: promotion.id }, { name: 'approvalId', label: 'Approved request', type: 'select', options: approval?.status === 'APPROVED' ? [{ label: `${shortId(approval.id)} · approved`, value: approval.id }] : [], emptyOptionsMessage: 'No approved request' }]} submitLabel="Activate campaign" successMessage="Campaign activated with immutable evidence." />
+        <MutationForm compact title="Apply approved activation" mutation={applyActivationMutation} fields={[{ name: 'promotionId', label: 'Promotion', type: 'hidden', defaultValue: promotion.id }, { name: 'approvalId', label: 'Approved request', type: 'select', options: approval?.status === 'APPROVED' ? [{ label: `Approved ${dateTime(approval.updatedAt)}`, value: approval.id }] : [], emptyOptionsMessage: 'No approved request' }]} submitLabel="Activate campaign" successMessage="Campaign activated with immutable evidence." />
       </div>
     </section> : null}
 

@@ -1,7 +1,7 @@
 import { ExternalGateNotice, OperatorShell, TenantRequired } from '../components/OperatorShell'
 import { accountNumber, betReference } from "@/features/sportsbook/domain/references"
 import { ReadFailed } from '../components/ReadFailed'
-import { dateTime, shortId } from '../lib/format'
+import { dateTime, statusText } from '../lib/format'
 import { searchFrom } from '../lib/graphql'
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from '../lib/operator'
 import { allowedParam, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from '../lib/paging'
@@ -46,21 +46,21 @@ export async function SupportScreen({ searchParams }: { searchParams?: PlatformS
   if (!operator) await notFoundWhenForbidden();
   if (!operator) return <OperatorShell active="Support" title="Support & disputes"><TenantRequired /></OperatorShell>
   const [queue, register] = await Promise.all([getSupportQueue({ page: casePage, pageSize: PLATFORM_PAGE_SIZE, search, status: caseStatus }), getDisputeRegister(operator.tenantId, disputePage, disputeStatus)])
-  const disputeOption = (item: any) => ({ label: `${shortId(item.id)} · ${item.category}`, value: item.id })
+  const disputeOption = (item: any) => ({ label: `${statusText(item.category)} · opened ${dateTime(item.createdAt)}`, value: item.id })
   const meta = queue.success ? `${queue.data.openCases} open cases · ${register.open} open disputes · ${register.appeals} appeals` : undefined
   const tone = !queue.success ? 'alert' : queue.data.openCases || register.open ? 'wait' : 'ok'
   return <OperatorShell active="Support" title="Support & disputes" tenantName={operator.tenantName} tone={tone} meta={meta}>
     {queue.success ? <SupportPageClient data={{
-      cases: queue.data.cases.map((item) => ({ id: item.id, subject: item.subject || shortId(item.id), reference: shortId(item.id), category: item.category || '—', player: item.player ? accountNumber(item.player.id) : 'Restricted', openedAt: dateTime(item.openedAt), slaDueAt: dateTime(item.slaDueAt), status: item.status })),
+      cases: queue.data.cases.map((item) => ({ id: item.id, subject: item.subject || 'Support case', reference: dateTime(item.openedAt), category: item.category || '—', player: item.player ? accountNumber(item.player.id) : 'Restricted', openedAt: dateTime(item.openedAt), slaDueAt: dateTime(item.slaDueAt), status: item.status })),
       casesTotal: queue.data.total, allCases: queue.data.allCases, openCases: queue.data.openCases, customerVisibleEvents: queue.data.customerVisibleEvents, casePage, caseStatus, search,
-      disputes: register.disputes.map((item: any) => ({ id: item.id, category: item.category, reference: shortId(item.id), wager: item.wagerId ? betReference(item.wagerId) : 'No wager', resolution: item.resolution || 'No proposal', status: item.status })),
+      disputes: register.disputes.map((item: any) => ({ id: item.id, category: item.category, reference: dateTime(item.openedAt), wager: item.wagerId ? betReference(item.wagerId) : 'No wager', resolution: item.resolution || 'No proposal', status: item.status })),
       disputesTotal: register.total, allDisputes: register.all, openDisputes: register.open, appeals: register.appeals, disputePage, disputeStatus,
       pageSize: PLATFORM_PAGE_SIZE, caseStatuses, disputeStatuses,
-      openCaseOptions: queue.data.openCasePicker.map((item) => ({ label: `${shortId(item.id)} · ${item.subject}`, value: item.id })),
+      openCaseOptions: queue.data.openCasePicker.map((item) => ({ label: item.subject || 'Support case', value: item.id })),
       reviewableDisputeOptions: register.reviewable.map(disputeOption),
       proposedDisputeOptions: register.proposed.map(disputeOption),
-      proposedDisputeWithResolutionOptions: register.proposed.map((item: any) => ({ label: `${shortId(item.id)} · ${item.category} · ${item.resolution || 'proposal'}`, value: item.id })),
-      approvalOptions: register.approvals.map((item: any) => ({ label: `${shortId(item.id)} · ${item.action}`, value: item.id })),
+      proposedDisputeWithResolutionOptions: register.proposed.map((item: any) => ({ label: `${statusText(item.category)} · ${item.resolution || 'proposal'}`, value: item.id })),
+      approvalOptions: register.approvals.map((item: any) => ({ label: `Approved ${dateTime(item.updatedAt)}`, value: item.id })),
     }} /> : <ReadFailed subject="support cases" />}
     <ExternalGateNotice />
   </OperatorShell>

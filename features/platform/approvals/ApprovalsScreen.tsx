@@ -62,7 +62,7 @@ export async function ApprovalsScreen({ searchParams }: { searchParams?: Platfor
       return `${marketName} · ${selection?.label || row.selectionKey}: ${statusText(row.outcome)}${row.factorNumerator ? ` ${row.factorNumerator}/${row.factorDenominator}` : ''}`
     })]
   }
-  const actorName = (id: string) => inbox.actors.find((actor: any) => actor.id === id)?.name ?? shortId(id)
+  const actorName = (id: string) => inbox.actors.find((actor: any) => actor.id === id)?.name ?? "Former staff member"
   const now = new Date()
   return <OperatorShell active="Approvals" eyebrow="Independent control" title={operator.capabilities.canApproveSensitiveActions ? 'Approval inbox' : 'Approval requests'} tone={inbox.pendingTotal > 0 ? 'wait' : 'ok'} meta={`${inbox.pendingTotal} pending · ${inbox.historyTotal} in history`} tenantName={operator.tenantName}>
     <ApprovalsPageClient data={{

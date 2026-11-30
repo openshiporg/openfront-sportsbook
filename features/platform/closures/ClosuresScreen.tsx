@@ -1,7 +1,8 @@
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { Mono, PillLink, Track } from "../components/kit";
+import { accountNumber } from "@/features/sportsbook/domain/references";
 import { MetricGrid, RecordList, StatusBadge } from "../components/WorkflowUI";
-import { dateTime, shortId } from "../lib/format";
+import { dateTime } from "../lib/format";
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../lib/operator";
 import { allowedParam, hrefWith, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from "../lib/paging";
 
@@ -120,7 +121,7 @@ export async function ClosuresScreen({ searchParams }: { searchParams?: Platform
           href: item.playerId ? `/dashboard/platform/customers/${item.playerId}` : undefined,
           status: item.status,
           cells: [
-            <span key="player" className="break-all">{item.player?.subject || (item.playerId ? <Mono>{shortId(item.playerId)}</Mono> : "Unknown player")}</span>,
+            <span key="player" className="break-all">{item.player?.subject || (item.playerId ? <Mono>{accountNumber(item.playerId)}</Mono> : "Unknown player")}</span>,
             <span key="state" className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 md:justify-start"><StatusBadge value={item.status} />{labels.map((label) => <span key={label} className="whitespace-nowrap text-xs text-amber-700 dark:text-amber-400">{label}</span>)}{isOpen(item.status) && item.playerId && !labels.length ? <span className="text-xs text-muted-foreground">No blockers</span> : null}</span>,
             item.reasonCode || "—",
             <Mono key="requested" className="text-xs">{dateTime(item.requestedAt)}</Mono>,

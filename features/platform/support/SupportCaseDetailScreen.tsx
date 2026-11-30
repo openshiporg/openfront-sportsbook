@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 import { betReference } from "@/features/sportsbook/domain/references"
+import { accountNumber } from "@/features/sportsbook/domain/references";
 import Link from "next/link";
 import { MutationForm } from "../components/MutationForm";
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { Mono, PillLink, StatusDot, Track } from "../components/kit";
 import { DetailGrid, StatusBadge, statusDotTone, WorkflowNote } from "../components/WorkflowUI";
-import { dateTime, shortId } from "../lib/format";
+import { dateTime } from "../lib/format";
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../lib/operator";
 
 const updateMutation = `mutation($caseId:ID!,$status:String!,$customerMessage:String!,$reason:String!){setSupportCaseStatus(caseId:$caseId,status:$status,customerMessage:$customerMessage,reason:$reason)}`;
@@ -41,7 +42,7 @@ export async function SupportCaseDetailScreen({ caseId, page = 1 }: { caseId: st
   ]);
   const staffIds = [...new Set(events.filter((event: any) => event.actorType === "STAFF").map((event: any) => event.actorId).concat(item.ownerId ? [item.ownerId] : []))];
   const staff = staffIds.length ? await prisma.user.findMany({ where: { tenantId, id: { in: staffIds } }, select: { id: true, name: true } }) : [];
-  const staffName = (id: string) => staff.find((user: any) => user.id === id)?.name ?? shortId(id);
+  const staffName = (id: string) => staff.find((user: any) => user.id === id)?.name ?? "Former staff member";
   // Dispute timeline: newest first, bounded; actor names resolved separately from the conversation staff lookup.
   const [disputeEvents, disputeEventTotal] = item.dispute ? await Promise.all([
     prisma.disputeEvent.findMany({ where: { tenantId, disputeId: item.dispute.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: DISPUTE_EVENTS, select: { id: true, type: true, actorId: true, details: true, createdAt: true } }),
@@ -65,12 +66,12 @@ export async function SupportCaseDetailScreen({ caseId, page = 1 }: { caseId: st
       { label: "Status", value: <StatusBadge value={item.status} /> },
       { label: "Category · priority", value: `${item.category} · ${item.priority}` },
       { label: "Owner", value: item.ownerId ? staffName(item.ownerId) : "Unassigned" },
-      { label: "Player", value: item.player ? <Link className={linkClass} href={`/dashboard/platform/customers/${item.playerId}`}>{shortId(item.playerId)}</Link> : <Mono>{shortId(item.playerId || "")}</Mono> },
+      { label: "Player", value: item.player ? <Link className={linkClass} href={`/dashboard/platform/customers/${item.playerId}`}>{accountNumber(item.playerId)}</Link> : "—" },
       { label: "Opened", value: <Mono>{dateTime(item.openedAt)}</Mono> },
       { label: "SLA due", value: <Mono>{dateTime(item.slaDueAt)}</Mono> },
       { label: "Wager", value: item.wagerId ? <Link className={linkClass} href={`/dashboard/platform/wagers/${item.wagerId}`}>{betReference(item.wagerId)}</Link> : "—" },
-      { label: "Dispute", value: item.dispute ? <span className="flex flex-wrap items-center gap-2"><Mono>{shortId(item.dispute.id)}</Mono> <StatusBadge value={item.dispute.status} /></span> : "—" },
-      { label: "Payment", value: item.paymentIntentId ? <Mono>{shortId(item.paymentIntentId)}</Mono> : "—" },
+      { label: "Dispute", value: item.dispute ? <span className="flex flex-wrap items-center gap-2"><StatusBadge value={item.dispute.status} /></span> : "—" },
+      { label: "Payment", value: item.paymentIntentId ? <Link className={linkClass} href={`/dashboard/platform/finance/payments/${item.paymentIntentId}`}>Open payment</Link> : "—" },
     ]} />
     {item.dispute ? <section aria-labelledby="dispute-timeline" className="min-w-0 overflow-hidden rounded-[4px] border bg-card text-card-foreground">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">

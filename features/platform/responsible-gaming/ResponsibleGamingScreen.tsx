@@ -1,8 +1,9 @@
 import { MutationForm } from "../components/MutationForm";
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
+import { accountNumber } from "@/features/sportsbook/domain/references";
 import { Mono, Pill, Track } from "../components/kit";
 import { MetricGrid, RecordList, StatusBadge, WorkflowNote } from "../components/WorkflowUI";
-import { dateTime, money, shortId, windowState } from "../lib/format";
+import { dateTime, money, windowState } from "../lib/format";
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../lib/operator";
 import type { PlatformSearchParams } from "../lib/paging";
 
@@ -34,14 +35,14 @@ export async function ResponsibleGamingScreen({ searchParams }: { searchParams?:
   const limitValue = (limit: any) => limit.type === "SESSION" ? `${limit.amountMinor} minutes` : money(limit.amountMinor, limit.currency);
   const canCompliance = operator.capabilities.canManageCompliance;
   const disabledReason = canCompliance ? undefined : "Your role does not include compliance capability.";
-  const playerOptions = players.map((player: any) => ({ label: `${player.subject} · ${shortId(player.id)}`, value: player.id }));
+  const playerOptions = players.map((player: any) => ({ label: `${player.subject} · ${accountNumber(player.id)}`, value: player.id }));
   const periodOptions = ["DAILY", "WEEKLY", "MONTHLY"].map((value) => ({ label: value, value }));
   const inForce = exclusions.filter((item: any) => windowState(item, now) === "EFFECTIVE");
   const pastExclusions = exclusions.filter((item: any) => windowState(item, now) !== "EFFECTIVE");
   const pendingLimits = limits.filter((limit: any) => limitState(limit) === "SCHEDULED");
   const currentLimits = limits.filter((limit: any) => limitState(limit) === "EFFECTIVE");
   const endedLimits = limits.filter((limit: any) => limitState(limit) === "ENDED");
-  const playerCell = (row: any) => <span key="player" className="break-all">{row.player?.subject || <Mono>{shortId(row.playerId || "Unknown")}</Mono>}</span>;
+  const playerCell = (row: any) => <span key="player" className="break-all">{row.player?.subject || <Mono>{accountNumber(row.playerId)}</Mono>}</span>;
   const limitRow = (limit: any) => ({
     id: limit.id,
     href: limit.playerId ? `/dashboard/platform/customers/${limit.playerId}` : undefined,

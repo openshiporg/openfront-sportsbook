@@ -2,7 +2,7 @@ import { MutationForm } from '../components/MutationForm'
 import { OperatorShell, TenantRequired } from '../components/OperatorShell'
 import { Mono, StatusDot } from '../components/kit'
 import { MetricGrid, RecordList, StatusBadge, WorkflowNote } from '../components/WorkflowUI'
-import { dateTime, ruleVersionText, shortId } from '../lib/format'
+import { dateTime, ruleVersionText } from '../lib/format'
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from '../lib/operator'
 import { resolveCanonicalSelectionFact } from '@/features/sportsbook/domain/result-facts'
 
@@ -77,7 +77,7 @@ export async function GradingScreen() {
     <RecordList title="Grades" columns={['Event / market / selection', 'Outcome', 'Rule / result', 'Created']} rows={grades.map((grade: any) => ({
       id: grade.id,
       href: grade.marketId ? `/dashboard/platform/trading/${grade.marketId}` : undefined,
-      cells: [<span key="market">{grade.market?.event?.name || 'Unknown event'}<Mono className="block break-all text-xs text-muted-foreground">{grade.market?.definitionKey || shortId(grade.marketId || 'Unknown')} · {(grade.trace as any)?.selectionKey || 'selection unavailable'}</Mono></span>, <StatusBadge key="outcome" value={grade.outcome} />, <Mono key="rule" className="break-all text-xs">{ruleVersionText(grade.ruleVersion)} · result v{grade.resultVersion?.version ?? '—'} · {grade.from_LegGrade_marketGrade.length} legs</Mono>, dateTime(grade.createdAt)],
+      cells: [<span key="market">{grade.market?.event?.name || 'Unknown event'}<Mono className="block break-all text-xs text-muted-foreground">{grade.market?.definitionKey || 'Market'} · {(grade.trace as any)?.selectionKey || 'selection unavailable'}</Mono></span>, <StatusBadge key="outcome" value={grade.outcome} />, <Mono key="rule" className="break-all text-xs">{ruleVersionText(grade.ruleVersion)} · result v{grade.resultVersion?.version ?? '—'} · {grade.from_LegGrade_marketGrade.length} legs</Mono>, dateTime(grade.createdAt)],
     }))} emptyTitle="No grades" />
   </OperatorShell>
 }

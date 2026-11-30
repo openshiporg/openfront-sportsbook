@@ -1,6 +1,6 @@
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { MetricGrid, RecordList, StatusBadge } from "../components/WorkflowUI";
-import { dateTime, shortId } from "../lib/format";
+import { dateTime } from "../lib/format";
 import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../lib/operator";
 import { Mono, PillLink, Track } from "../components/kit";
 import { allowedParam, hrefWith, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from "../lib/paging";
@@ -44,7 +44,7 @@ export async function InboxScreen({ searchParams }: { searchParams?: PlatformSea
     ]} />
     <RecordList title="Messages" columns={["Message", "Provider · type", "Attempts · lease", "State"]} rows={messages.map((message: any) => {
       const state = message.status === "PROCESSING" && !leaseLive(message) ? "LEASE_EXPIRED" : message.status;
-      return { id: message.id, status: state === "LEASE_EXPIRED" ? "STALE" : state, href: message.rawEnvelope?.providerConnectionId ? `/dashboard/platform/integrations/${message.rawEnvelope.providerConnectionId}` : undefined, cells: [<span key="id"><span className="break-all">{message.messageKey}</span><span className="block tabular-nums text-xs font-normal text-muted-foreground">{shortId(message.id)}</span></span>, `${message.rawEnvelope?.providerConnection?.adapterId || "Unlinked"} · ${message.type}`, <Mono key="attempts">{`${message.attempts ?? 0} · ${dateTime(message.leaseUntil || message.availableAt)}`}</Mono>, <StatusBadge key="state" value={state} />] };
+      return { id: message.id, status: state === "LEASE_EXPIRED" ? "STALE" : state, href: message.rawEnvelope?.providerConnectionId ? `/dashboard/platform/integrations/${message.rawEnvelope.providerConnectionId}` : undefined, cells: [<span key="id"><span className="break-all">{message.messageKey}</span></span>, `${message.rawEnvelope?.providerConnection?.adapterId || "Unlinked"} · ${message.type}`, <Mono key="attempts">{`${message.attempts ?? 0} · ${dateTime(message.leaseUntil || message.availableAt)}`}</Mono>, <StatusBadge key="state" value={state} />] };
     })} emptyTitle={status ? "No matching messages" : "Inbox is empty"} filtered={Boolean(status)} emptyAction={<Track><PillLink size="sm" href={status ? basePath : "/dashboard/platform/integrations/webhooks"}>{status ? "Show all messages" : "Open Webhooks"}</PillLink></Track>} action={<Track label="Filter by state">{[undefined, ...inboxStatuses].map((value) => <PillLink key={value ?? "all"} size="sm" variant="flat" href={hrefWith(basePath, { status: value })} current={value === status}>{value ? value.toLowerCase() : "all"}</PillLink>)}</Track>} pagination={{ page, pageSize: PLATFORM_PAGE_SIZE, total, hrefForPage: (next) => hrefWith(basePath, { status, page: next }) }} />
   </OperatorShell>;
 }
