@@ -29,12 +29,12 @@ export async function ResultsScreen({ eventId, searchParams }: { eventId?: strin
   if (!operator) return <OperatorShell active="Results" title="Results"><TenantRequired /></OperatorShell>;
   // Eligible events are searched and paged (not the first 100), and every pending result is loaded on
   // its own so old pending work stays reachable however many versions are newer.
-  const eventWhere = { tenantId: operator.tenantId, status: { in: ["SCHEDULED", "LIVE", "ENDED"] }, startAt: { lte: new Date() }, ...(eventSearch ? { OR: [{ name: { contains: eventSearch, mode: "insensitive" } }, { externalKey: { contains: eventSearch, mode: "insensitive" } }, { id: eventSearch }] } : {}) };
-  const resultWhere = { tenantId: operator.tenantId };
+  const eventWhere = { tenantId: operator.tenantId, status: { in: ["SCHEDULED", "LIVE", "ENDED"] }, startAt: { lte: new Date() }, ...(eventSearch ? {} : { hiddenAt: null }), ...(eventSearch ? { OR: [{ name: { contains: eventSearch, mode: "insensitive" } }, { externalKey: { contains: eventSearch, mode: "insensitive" } }, { id: eventSearch }] } : {}) };
+  const resultWhere = { tenantId: operator.tenantId, event: { is: { hiddenAt: null } } };
   const [events, eventTotal, eligibleTotal, results, resultTotal, pending, pendingTotal, approvedTotal, approvalTotal] = await Promise.all([
     prisma.event.findMany({ where: eventWhere, orderBy: [{ startAt: "desc" }, { id: "desc" }], take: EVENT_PICKER_SIZE, skip: (eventPage - 1) * EVENT_PICKER_SIZE }),
     prisma.event.count({ where: eventWhere }),
-    prisma.event.count({ where: { tenantId: operator.tenantId, status: { in: ["SCHEDULED", "LIVE", "ENDED"] }, startAt: { lte: new Date() } } }),
+    prisma.event.count({ where: { tenantId: operator.tenantId, status: { in: ["SCHEDULED", "LIVE", "ENDED"] }, startAt: { lte: new Date() }, hiddenAt: null } }),
     prisma.resultVersion.findMany({ where: resultWhere, orderBy: [{ createdAt: "desc" }, { version: "desc" }, { id: "desc" }], take: PLATFORM_PAGE_SIZE, skip: (page - 1) * PLATFORM_PAGE_SIZE, include: { event: true } }),
     prisma.resultVersion.count({ where: resultWhere }),
     prisma.resultVersion.findMany({ where: { ...resultWhere, status: "PENDING" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: PLATFORM_PAGE_SIZE, include: { event: true } }),

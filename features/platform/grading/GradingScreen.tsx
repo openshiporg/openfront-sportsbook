@@ -15,7 +15,7 @@ export async function GradingScreen() {
 
   const [markets, grades] = await Promise.all([
     prisma.market.findMany({
-      where: { tenantId: operator.tenantId },
+      where: { tenantId: operator.tenantId, event: { is: { hiddenAt: null } } },
       orderBy: { updatedAt: 'desc' },
       take: 100,
       include: {
@@ -25,7 +25,7 @@ export async function GradingScreen() {
       },
     }),
     prisma.marketGrade.findMany({
-      where: { tenantId: operator.tenantId },
+      where: { tenantId: operator.tenantId, market: { is: { event: { is: { hiddenAt: null } } } } },
       orderBy: { createdAt: 'desc' },
       take: 100,
       include: { market: { include: { event: true } }, resultVersion: true, from_LegGrade_marketGrade: true },

@@ -783,6 +783,8 @@ type Event {
   clockSeconds: Int
   officialResultStatus: EventOfficialResultStatusType
   version: Int
+  hiddenAt: DateTime
+  hiddenReason: String
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -824,6 +826,8 @@ input EventWhereInput {
   clockSeconds: IntNullableFilter
   officialResultStatus: EventOfficialResultStatusTypeNullableFilter
   version: IntNullableFilter
+  hiddenAt: DateTimeNullableFilter
+  hiddenReason: StringFilter
   createdAt: DateTimeFilter
   updatedAt: DateTimeFilter
 }
@@ -852,6 +856,8 @@ input EventOrderByInput {
   clockSeconds: OrderDirection
   officialResultStatus: OrderDirection
   version: OrderDirection
+  hiddenAt: OrderDirection
+  hiddenReason: OrderDirection
   createdAt: OrderDirection
   updatedAt: OrderDirection
 }
@@ -870,6 +876,8 @@ input EventUpdateInput {
   clockSeconds: Int
   officialResultStatus: EventOfficialResultStatusType
   version: Int
+  hiddenAt: DateTime
+  hiddenReason: String
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -917,6 +925,8 @@ input EventCreateInput {
   clockSeconds: Int
   officialResultStatus: EventOfficialResultStatusType
   version: Int
+  hiddenAt: DateTime
+  hiddenReason: String
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -14030,6 +14040,7 @@ type Mutation {
   createCatalogEvent(competitionId: ID!, externalKey: String!, name: String!, startAt: String!, marketDefinition: String!, selections: String!): ID!
   setMarketPrices(marketId: ID!, prices: String!, line: String): Int!
   setMarketStatus(marketId: ID!, status: String!, reason: String!, expectedVersion: Int!, expectedStatus: String!): Boolean!
+  hideEvent(eventId: ID!, reason: String!): Boolean!
   enterEventResult(eventId: ID!, payload: String!): ID!
   requestResultApproval(resultVersionId: ID!, reason: String!): ID!
   withdrawResultVersion(resultVersionId: ID!, reason: String!): Boolean!

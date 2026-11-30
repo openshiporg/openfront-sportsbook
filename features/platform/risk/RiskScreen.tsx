@@ -31,11 +31,13 @@ export async function RiskScreen() {
   ]);
   const exposureRows = rankedExposure.length ? await prisma.exposurePosition.findMany({ where: { tenantId: operator.tenantId, id: { in: rankedExposure.map((row) => row.id) } } }) : [];
   const exposureById = new Map(exposureRows.map((row: any) => [row.id, row]));
-  const exposure: any[] = rankedExposure.map((row) => exposureById.get(row.id)).filter(Boolean);
+  const rankedPositions: any[] = rankedExposure.map((row) => exposureById.get(row.id)).filter(Boolean);
   const exposureCount = liabilityTotals.reduce((sum, row) => sum + Number(row.count), 0);
-  const marketIds = exposure.filter((item: any) => item.scopeType === "MARKET").map((item: any) => item.scopeId);
+  const marketIds = rankedPositions.filter((item: any) => item.scopeType === "MARKET").map((item: any) => item.scopeId);
   const markets = marketIds.length ? await prisma.market.findMany({ where: { tenantId: operator.tenantId, id: { in: marketIds } }, include: { event: true, definition: { select: { name: true } } } }) : [];
   const marketById = new Map(markets.map((market: any) => [market.id, market]));
+  // A position on a game staff hid that holds no money is noise; one that still holds money always shows.
+  const exposure: any[] = rankedPositions.filter((item: any) => !(marketById.get(item.scopeId) as any)?.event?.hiddenAt || (BigInt(item.liabilityMinor || "0") !== BigInt(0) || BigInt(item.stakeMinor || "0") !== BigInt(0)));
   const totalLiability = new Map(liabilityTotals.filter((row) => row.liabilityMinor !== null).map((row) => [row.currency, BigInt(row.liabilityMinor as string)]));
   // Largest position per currency: different currencies are never compared as one unit.
   const largestByCurrency = new Map<string, any>();

@@ -175,6 +175,8 @@ model Event {
   clockSeconds                   Int?
   officialResultStatus           EventOfficialResultStatusType? @default(NONE)
   version                        Int?                           @default(1)
+  hiddenAt                       DateTime?
+  hiddenReason                   String                         @default("")
   createdAt                      DateTime                       @default(now())
   updatedAt                      DateTime                       @default(now()) @updatedAt
   from_Market_event              Market[]                       @relation("Market_event")

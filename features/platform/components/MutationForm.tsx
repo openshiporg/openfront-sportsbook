@@ -162,6 +162,9 @@ class AmbiguousOutcome extends Error {}
 const refusalCopy: Record<string, string> = {
   EVENT_NOT_STARTED: "The event hasn't started. Results are taken after kick-off.",
   MARKET_STILL_OPEN: "Suspend or close the market before entering its result.",
+  EVENT_HAS_OPEN_BETS: "This game still has open bets. Settle or void them first.",
+  EVENT_STILL_ACTIVE: "Only a finished or cancelled game can be hidden.",
+  REASON_REQUIRED: "Give a short reason.",
   MARKET_NOT_OPEN: "That market is already closed or settled, so there is nothing to suspend or close.",
   DUAL_CONTROL_REQUIRED: "Needs approval by a different operator.",
   MFA_REQUIRED: "Verify MFA on Operator security first.",
@@ -188,11 +191,27 @@ function displayValue(field: MutationField, value: string): string {
   return value || "—";
 }
 
+/** Menu labels staff read: a label that is still a stored code ("WAITING_CUSTOMER") is shown in words. */
+const optionWords: Record<string, string> = {
+  PEP: "Politically exposed person", ADVERSE_MEDIA: "Adverse media", SOURCE_OF_FUNDS: "Source of funds", SANCTIONS: "Sanctions",
+  WAITING_CUSTOMER: "Waiting on the customer", WAITING_OPERATOR: "Waiting on us", TRIAGED: "Triaged", FALSE_POSITIVE: "False positive",
+  ALLOW: "Allow", DENY: "Deny", PROVIDER_PRICE_REQUIRED: "Needs a provider price", KYC: "Identity", AML: "Anti-money-laundering",
+};
+function optionLabel(label: string) {
+  if (!/^[A-Z][A-Z0-9_]+$/.test(label)) return label;
+  if (optionWords[label]) return optionWords[label];
+  const words = label.replaceAll("_", " ").toLowerCase();
+  return words[0].toUpperCase() + words.slice(1);
+}
+function readableFields(fields: MutationField[]) {
+  return fields.map((field) => field.options?.some((option) => /^[A-Z][A-Z0-9_]+$/.test(option.label)) ? { ...field, options: field.options.map((option) => ({ ...option, label: optionLabel(option.label) })) } : field);
+}
+
 export function MutationForm({
   title,
   description,
   mutation,
-  fields,
+  fields: rawFields,
   submitLabel,
   successMessage,
   disabledReason,
@@ -214,6 +233,7 @@ export function MutationForm({
   /** Sensitive decisions show a read-only summary of the chosen target and action before sending. */
   requireReview?: boolean;
 }) {
+  const fields = useMemo(() => readableFields(rawFields), [rawFields]);
   const router = useRouter();
   const formId = useId();
   const statusRef = useRef<HTMLDivElement>(null);

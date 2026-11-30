@@ -39,6 +39,7 @@ export async function getTradingBook({ page, pageSize, search, status, now }: { 
     AND: [
       search ? { OR: [{ definitionKey: { contains: search, mode: "insensitive" } }, { event: { name: { contains: search, mode: "insensitive" } } }, { id: { equals: search } }] } : {},
       status && marketStatuses.includes(status) ? { status: { equals: status } } : {},
+      search ? {} : { event: { hiddenAt: { equals: null } } },
     ],
   };
   const list = await platformRead<{ markets: TradingMarketRecord[]; marketsCount: number; allMarkets: number; live: number; suspended: number; priceSnapshotsCount: number; feedHealthSnapshots: { status: string | null }[]; activeOverrides: number; overrideTargets: TradingOverrideTarget[] }>(`
@@ -51,7 +52,7 @@ export async function getTradingBook({ page, pageSize, search, status, now }: { 
       priceSnapshotsCount
       feedHealthSnapshots(orderBy: [{ checkedAt: desc }, { id: desc }], take: 100) { status }
       activeOverrides: traderOverridesCount(where: { status: { equals: ACTIVE }, expiresAt: { gt: $now } })
-      overrideTargets: markets(orderBy: [{ updatedAt: desc }, { id: desc }], take: 100) { id definitionKey status event { id name status } }
+      overrideTargets: markets(where: { event: { hiddenAt: { equals: null } } }, orderBy: [{ updatedAt: desc }, { id: desc }], take: 100) { id definitionKey status event { id name status } }
     }
   `, { where, take: pageSize, skip: (page - 1) * pageSize, now });
   if (!list.success) return list;

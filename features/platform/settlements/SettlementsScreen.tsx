@@ -36,7 +36,7 @@ export async function SettlementsScreen({ searchParams }: { searchParams?: Platf
     prisma.settlement.count({ where: { tenantId: operator.tenantId } }),
     prisma.approvalRequest.findMany({ where: { tenantId: operator.tenantId, OR: [{ action: { startsWith: "RESETTLE_WAGER:" } }, { action: { startsWith: "FULL_RESETTLEMENT:" } }, { action: { startsWith: "CASHOUT_CORRECTION:" } }] }, orderBy:{createdAt:'desc'}, take:100 }),
     prisma.cashOutAcceptance.findMany({where:{tenantId:operator.tenantId,status:{in:['ACCEPTED','REVERSED']}},orderBy:{acceptedAt:'desc'},take:100}),
-    prisma.settlementRun.findMany({ where: { tenantId: operator.tenantId }, orderBy: [{ startedAt: "desc" }, { id: "desc" }], take: 25, include: { resultVersion: { select: { version: true, event: { select: { name: true } } } } } }),
+    prisma.settlementRun.findMany({ where: { tenantId: operator.tenantId, resultVersion: { event: { is: { hiddenAt: null } } } }, orderBy: [{ startedAt: "desc" }, { id: "desc" }], take: 25, include: { resultVersion: { select: { version: true, event: { select: { name: true } } } } } }),
   ]);
   // Failed and running runs lead; ties keep newest-first.
   const runRank: Record<string, number> = { FAILED: 0, RUNNING: 1, PENDING: 2 };
