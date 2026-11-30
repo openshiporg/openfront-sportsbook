@@ -1,5 +1,6 @@
 // Shared current-state gates evaluated inside every committing wager transaction
 // (straight and combination), so no caller can rely on an earlier preflight.
+import { evidenceInLicensedArea, licensedRegions } from './licensed-area'
 type Tx = any
 
 const GEO_DECISION_MAX_AGE_MS = 86_400_000
@@ -7,7 +8,8 @@ const GEO_DECISION_MAX_AGE_MS = 86_400_000
 /**
  * The newest geolocation decision across the player's sessions is authoritative: a newer DENY
  * or UNKNOWN supersedes an older ALLOW. It must also belong to a session that is still ACTIVE
- * and unexpired, and be no older than the accepted validity window.
+ * and unexpired, be no older than the accepted validity window, and name a place the operator's
+ * active licences cover.
  */
 export async function currentGeoApproved(tx: Tx, tenantId: string, playerId: string, now: Date) {
   const latest = await tx.geoCheck.findFirst({
@@ -18,7 +20,9 @@ export async function currentGeoApproved(tx: Tx, tenantId: string, playerId: str
   if (!latest || latest.decision !== 'ALLOW' || !latest.checkedAt) return false
   if (now.getTime() - latest.checkedAt.getTime() > GEO_DECISION_MAX_AGE_MS) return false
   const session = latest.geoSession
-  return Boolean(session && session.status === 'ACTIVE' && (!session.expiresAt || session.expiresAt > now))
+  if (!(session && session.status === 'ACTIVE' && (!session.expiresAt || session.expiresAt > now))) return false
+  // The declared place must still be inside the operator's licensed area (a licence change applies at once).
+  return evidenceInLicensedArea(await licensedRegions(tx, tenantId, now), latest.coarseEvidence)
 }
 
 /** KYC requires both the player summary and the latest KYC case (not AGE/ADDRESS) to be currently approved. */

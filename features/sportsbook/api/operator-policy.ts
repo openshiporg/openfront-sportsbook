@@ -17,7 +17,10 @@ export async function assertOperatorReady(prisma: PrismaClient | any, tenantId: 
   const region = request?.headers.get('x-vercel-ip-country-region') || request?.headers.get('cf-ipcountry') || request?.headers.get('x-geo-region') || (process.env.NODE_ENV !== 'production' ? process.env.GEO_DEV_REGION : '')
   // A network-level region is enforced whenever the edge supplies one. Behind a host that supplies none (e.g. Railway),
   // location is proven per player by the GeoCheck evidence that every wager and deposit re-reads at commit time.
-  if (region && !licence.permittedRegions.includes(region.toUpperCase())) throw new Error('GEO_BLOCKED')
+  // A country-only header ("US" from cf-ipcountry) cannot prove a state: it passes when the licence covers part of that
+  // country, and the per-player location check proves the state.
+  const edge = region?.toUpperCase()
+  if (edge && !licence.permittedRegions.includes(edge) && !(/^[A-Z]{2}$/.test(edge) && licence.permittedRegions.some((code: string) => String(code).toUpperCase().startsWith(`${edge}-`)))) throw new Error('GEO_BLOCKED')
   return licence
 }
 

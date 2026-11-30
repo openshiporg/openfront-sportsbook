@@ -6,6 +6,7 @@ import { claimCustomerCommand, commandResult, finishCustomerCommand, validateIde
 import { evidenceHash } from '../domain/engine'
 import { validTimeZone } from '../domain/zoned-time'
 import { currentGeoApproved } from './acceptance-gates'
+import { licensedRegions } from './licensed-area'
 import { resolveCustomerTerms } from './credentials'
 import { privacyExportAvailable } from './privacy-export'
 
@@ -49,8 +50,9 @@ export async function getCustomerProfile(prisma: PrismaClient, actor: CustomerAc
   // Consent history is append-only: the newest row of a purpose is its current state; older rows are history.
   const latestByType = new Map<string, string>()
   for (const item of consents) if (!latestByType.has(item.type)) latestByType.set(item.type, item.id)
+  const regions = await licensedRegions(prisma, actor.tenantId)
   const geoStatus = geo?.decision === 'ALLOW' ? (await currentGeoApproved(prisma, actor.tenantId, actor.playerId, new Date()) ? 'ALLOW' : 'EXPIRED') : geo?.decision ?? 'UNKNOWN'
-  return { accountReference: actor.accountReference, assuranceLevel: actor.assuranceLevel ?? 'GUEST', emailMasked: credential?.emailMasked ?? null, status: player.status, locale: player.locale, timezone: player.timezone || 'UTC', preferredOddsFormat: player.preferredOddsFormat ?? 'DECIMAL', marketingAllowed: player.marketingAllowed, kycStatus: player.kycStatus, geoStatus, geoCheckedAt: geo?.checkedAt?.toISOString() ?? null, verification: verification.map(item => ({ id: item.id, type: item.type, status: item.status, evidenceReference: item.evidenceReference, expiresAt: item.expiresAt?.toISOString() ?? null, createdAt: item.createdAt.toISOString() })), consents: consents.map(item => ({ id: item.id, type: item.type, policyVersion: item.policyVersion, givenAt: item.givenAt?.toISOString() ?? null, withdrawnAt: item.withdrawnAt?.toISOString() ?? null, evidenceHash: item.evidenceHash, state: latestByType.get(item.type) !== item.id ? 'HISTORY' : item.withdrawnAt ? 'WITHDRAWN' : 'ACTIVE' })), devices: devices.map(item => ({ id: item.id, label: item.label, current: item.sessionId === actor.sessionId, firstSeenAt: item.firstSeenAt.toISOString(), lastSeenAt: item.lastSeenAt.toISOString(), revoked: Boolean(item.revokedAt) })) }
+  return { accountReference: actor.accountReference, assuranceLevel: actor.assuranceLevel ?? 'GUEST', emailMasked: credential?.emailMasked ?? null, status: player.status, locale: player.locale, timezone: player.timezone || 'UTC', preferredOddsFormat: player.preferredOddsFormat ?? 'DECIMAL', marketingAllowed: player.marketingAllowed, kycStatus: player.kycStatus, geoStatus, licensedRegions: regions, geoCheckedAt: geo?.checkedAt?.toISOString() ?? null, verification: verification.map(item => ({ id: item.id, type: item.type, status: item.status, evidenceReference: item.evidenceReference, expiresAt: item.expiresAt?.toISOString() ?? null, createdAt: item.createdAt.toISOString() })), consents: consents.map(item => ({ id: item.id, type: item.type, policyVersion: item.policyVersion, givenAt: item.givenAt?.toISOString() ?? null, withdrawnAt: item.withdrawnAt?.toISOString() ?? null, evidenceHash: item.evidenceHash, state: latestByType.get(item.type) !== item.id ? 'HISTORY' : item.withdrawnAt ? 'WITHDRAWN' : 'ACTIVE' })), devices: devices.map(item => ({ id: item.id, label: item.label, current: item.sessionId === actor.sessionId, firstSeenAt: item.firstSeenAt.toISOString(), lastSeenAt: item.lastSeenAt.toISOString(), revoked: Boolean(item.revokedAt) })) }
 }
 
 export async function updateCustomerProfile(prisma: PrismaClient, actor: CustomerActor, input: { locale?: unknown; timezone?: unknown; preferredOddsFormat?: unknown; marketingAllowed?: unknown; idempotencyKey: unknown }) {
