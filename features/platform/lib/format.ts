@@ -190,3 +190,16 @@ export function connectionText(reference: unknown) {
   if (!name || /^(test|live|prod|production|sandbox)$/i.test(name)) return "Main account";
   return statusText(name.replaceAll("-", "_"));
 }
+
+/** Setting keys in staff words ("maxStakeMinor" → "Most one bet can stake"). */
+const settingNames: Record<string, string> = { currency: "Wallet currency", currencyExponent: "Currency decimal places", houseRules: "Bet types and features allowed", liveDelayMs: "Live bet delay (milliseconds)", maxPayoutMinor: "Most one bet can return", maxStakeMinor: "Most one bet can stake", minimumAge: "Minimum customer age", priceChangeConsent: "Price-change choices on the slip", wagerStructures: "Bet types allowed" };
+export const settingName = (key: unknown) => settingNames[String(key)] || String(key || "Unknown").replace(/Minor$|Ms$/, "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+
+/** A plain setting value in words: code lists and codes become words, booleans On/Off; objects stay as JSON. */
+export function plainValue(raw: unknown): string {
+  const word = (item: unknown) => /^[A-Z][A-Z0-9_]+$/.test(String(item)) ? statusText(item) : String(item);
+  if (Array.isArray(raw) && raw.every((item) => typeof item === "string" || typeof item === "number")) return raw.length ? raw.map(word).join(", ") : "None";
+  if (typeof raw === "boolean") return raw ? "On" : "Off";
+  if (typeof raw === "string" || typeof raw === "number") return word(raw);
+  return jsonText(raw);
+}
