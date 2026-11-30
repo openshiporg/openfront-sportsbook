@@ -230,6 +230,10 @@ export function MutationForm({
   const [pendingBody, setPendingBody] = useState<string>();
   const [serverChanged, setServerChanged] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  // A tap before the page's scripts have loaded would send the browser's own form submit and lose the action,
+  // so the button stays off until this form can send the request itself.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const reviewRef = useRef<HTMLDivElement>(null);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
@@ -383,7 +387,7 @@ export function MutationForm({
     </fieldset>
     {reviewing ? <div ref={reviewRef} tabIndex={-1} role="region" aria-label="Review before submitting" className="mt-4 rounded-[4px] bg-muted/60 p-3 text-sm outline-none"><p className="font-medium"><StatusDot tone="info" />Review</p><dl className="mt-2 grid gap-1">{visibleFields.map((field) => <div key={field.name} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-2"><dt className="text-muted-foreground">{field.label}</dt><dd className="break-words">{displayValue(field, draft[field.name] ?? "")}</dd></div>)}</dl><div className="mt-3"><Track><Pill type="submit" size="sm" variant="primary">Confirm: {submitLabel}</Pill><Pill size="sm" onClick={() => setReviewing(false)}>Back to edit</Pill></Track></div></div> : null}
     {disabledReason ? <p className="mt-4 text-sm text-muted-foreground"><StatusDot tone="off" />{disabledReason}</p> : null}
-    {status === "unknown" || reviewing ? null : <div className="mt-4"><Track><Pill type="submit" variant="primary" disabled={locked || Boolean(disabledReason) || unavailable.length > 0}>{status === "submitting" ? "Saving…" : submitLabel}</Pill></Track></div>}
+    {status === "unknown" || reviewing ? null : <div className="mt-4"><Track><Pill type="submit" variant="primary" disabled={!ready || locked || Boolean(disabledReason) || unavailable.length > 0}>{status === "submitting" ? "Saving…" : submitLabel}</Pill></Track></div>}
     <div ref={statusRef} tabIndex={-1} aria-live="polite" className="mt-3 min-h-5 text-sm outline-none">
       {status === "failed" && error ? <p role="alert" className="text-destructive"><StatusDot tone="alert" />{error}</p> : null}
       {status === "failed" && !error && Object.keys(fieldErrors).length ? <p role="alert" className="text-destructive">Check the highlighted fields.</p> : null}
