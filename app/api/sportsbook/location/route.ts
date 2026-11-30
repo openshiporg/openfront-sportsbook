@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     assertCustomerMutationRequest(request)
     const actor = await authenticateCustomerRequest(keystoneContext.prisma, request)
     const body = await readJsonObject(request)
-    return Response.json(await submitCustomerLocation(keystoneContext.prisma, actor, { countryCode: body.countryCode, postalCode: body.postalCode, idempotencyKey: body.idempotencyKey }), { status: 201 })
+    return Response.json(await submitCustomerLocation(keystoneContext.prisma, actor, { countryCode: body.countryCode, region: body.region, postalCode: body.postalCode, idempotencyKey: body.idempotencyKey }), { status: 201 })
   } catch (error) {
     return errorResponse(error)
   }
