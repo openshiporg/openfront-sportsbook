@@ -38,9 +38,9 @@ export async function AuditDetailScreen({ auditId }: { auditId: string }) {
       { label: "Reason", value: auditReasonText(event.reason) },
       { label: "Chain", value: <span className="flex flex-wrap gap-x-4">{event.previousHash ? (previous ? <Link href={`/dashboard/platform/audit/${previous.id}`} className={link}>Previous record</Link> : "Previous record not found") : "First record"}{next ? <Link href={`/dashboard/platform/audit/${next.id}`} className={link}>Next record</Link> : null}</span> },
     ]} />
-    <section className="space-y-2" aria-labelledby="audit-proof">
-      <h2 id="audit-proof" className="text-sm font-semibold">Record proof</h2>
-      <p className="text-xs text-muted-foreground">For auditors: the stored code, ids and hashes that tie this record into the tamper-evident chain.</p>
+    <details className="group rounded-[4px] border bg-card px-4 py-2" aria-labelledby="audit-proof">
+      <summary id="audit-proof" className="inline-flex min-h-11 cursor-pointer items-center text-xs text-muted-foreground md:min-h-0">Proof for auditors</summary>
+      <p className="mt-1 text-xs text-muted-foreground">The stored code, ids and hashes that tie this record into the tamper-evident chain.</p>
       <DetailGrid items={[
         { label: "Stored action", value: <Mono className="break-all">{event.action}</Mono> },
         { label: "Target", value: <Mono className="break-all">{event.targetType} {event.targetId}</Mono> },
@@ -49,6 +49,6 @@ export async function AuditDetailScreen({ auditId }: { auditId: string }) {
         { label: "Payload hash", value: hash(event.payloadHash, "—") },
         { label: "Audit ID", value: <Mono className="break-all">{event.id}</Mono> },
       ]} />
-    </section>
+    </details>
   </OperatorShell>;
 }
