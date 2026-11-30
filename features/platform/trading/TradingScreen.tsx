@@ -2,7 +2,7 @@ import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { ReadFailed } from "../components/ReadFailed";
 import { dateTime, displayTimeZone, localInputValue } from "../lib/format";
 import { searchFrom } from "../lib/graphql";
-import { getOperatorContext, notFoundWhenForbidden } from "../lib/operator";
+import { getOperatorContext, notFoundWhenForbidden, platformPrisma as prisma } from "../lib/operator";
 import { allowedParam, pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from "../lib/paging";
 import { getTradingBook } from "./actions";
 import { TradingPageClient } from "./screens/TradingPageClient";
@@ -20,6 +20,8 @@ export async function TradingScreen({ searchParams }: { searchParams?: PlatformS
   if (!operator) await notFoundWhenForbidden();
   if (!operator) return <OperatorShell active="Trading" title="Trading"><TenantRequired /></OperatorShell>;
   const formNow = new Date();
+  const approvedOverrides = await prisma.traderOverride.findMany({ where: { tenantId: operator.tenantId, status: "PENDING", expiresAt: { gt: formNow }, approvalRequest: { status: "APPROVED", consumedAt: null, expiresAt: { gt: formNow } } }, include: { approvalRequest: { select: { id: true } } }, orderBy: { createdAt: "desc" }, take: 20 });
+  const overrideMarkets = approvedOverrides.length ? await prisma.market.findMany({ where: { tenantId: operator.tenantId, id: { in: approvedOverrides.map((row: any) => row.targetId) } }, select: { id: true, definitionKey: true, event: { select: { name: true } } } }) : [];
   const result = await getTradingBook({ page, pageSize: PLATFORM_PAGE_SIZE, search, status, now: formNow.toISOString() });
   // Exact per-market selection/priced counts, newest price, and tenant-wide unpriced selections in
   // OPEN markets (Selection has no GraphQL price relation): server-only, canTrade + tenant re-checked.
@@ -31,6 +33,8 @@ export async function TradingScreen({ searchParams }: { searchParams?: PlatformS
       unpriced,
       overrideTargetOptions: result.data.overrideTargets.map((market) => ({ label: `${market.event?.name || "Event"} · ${market.definitionKey} · ${market.status}`, value: market.id })),
       overrideExpiresAt: localInputValue(new Date(formNow.getTime() + 3_600_000)), overrideZone: displayTimeZone(),
+      eventOptions: [...new Map(result.data.overrideTargets.filter((market) => market.event?.id).map((market) => [market.event!.id as string, { label: `${market.event!.name || "Event"} · ${(market.event!.status || "").toLowerCase()}`, value: market.event!.id as string }])).values()],
+      approvedOverrides: approvedOverrides.map((row: any) => { const market = overrideMarkets.find((item: any) => item.id === row.targetId) as any; return { id: row.id, approvalId: row.approvalRequest?.id ?? "", label: `${market?.event?.name ?? "Market"} · ${market?.definitionKey ?? ""}`, detail: `${(row.value as any)?.status === "CLOSED" ? "Close" : "Suspend"} until ${dateTime(row.expiresAt)}` }; }),
       page, pageSize: PLATFORM_PAGE_SIZE, search, status,
     }} /> : <ReadFailed subject="the market book" />}
   </OperatorShell>;

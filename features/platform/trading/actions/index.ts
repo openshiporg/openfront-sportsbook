@@ -11,7 +11,7 @@ export type TradingMarketRecord = {
   event: { id: string; name: string | null } | null;
 };
 
-export type TradingOverrideTarget = { id: string; definitionKey: string | null; status: string | null; event: { name: string | null } | null };
+export type TradingOverrideTarget = { id: string; definitionKey: string | null; status: string | null; event: { id?: string | null; name: string | null; status?: string | null } | null };
 
 export type TradingListResult = {
   markets: TradingMarketRecord[];
@@ -51,7 +51,7 @@ export async function getTradingBook({ page, pageSize, search, status, now }: { 
       priceSnapshotsCount
       feedHealthSnapshots(orderBy: [{ checkedAt: desc }, { id: desc }], take: 100) { status }
       activeOverrides: traderOverridesCount(where: { status: { equals: ACTIVE }, expiresAt: { gt: $now } })
-      overrideTargets: markets(orderBy: [{ updatedAt: desc }, { id: desc }], take: 100) { id definitionKey status event { name } }
+      overrideTargets: markets(orderBy: [{ updatedAt: desc }, { id: desc }], take: 100) { id definitionKey status event { id name status } }
     }
   `, { where, take: pageSize, skip: (page - 1) * pageSize, now });
   if (!list.success) return list;
