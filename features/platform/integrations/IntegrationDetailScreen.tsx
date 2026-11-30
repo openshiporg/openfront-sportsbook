@@ -43,7 +43,6 @@ export async function IntegrationDetailScreen({ connectionId }: { connectionId: 
     })} emptyTitle="No envelopes" />
     <RecordList title="Entity mappings" columns={["External", "Entity type", "Canonical", "State"]} rows={mappings.map((mapping: any) => ({ id: mapping.id, status: mapping.status, cells: [<span key="external" className="break-all">{mapping.externalId}</span>, mapping.entityType, <span key="canonical">{mapping.canonicalType} · <Mono>{shortId(mapping.canonicalId)}</Mono></span>, <StatusBadge key="state" value={mapping.status} />] }))} emptyTitle="No mappings" />
     <DetailGrid items={[
-      { label: "Connection ID", value: <Mono className="break-all">{connection.id}</Mono> },
       { label: "Adapter version", value: <Mono>{connection.adapterVersion}</Mono> },
       { label: "Connection", value: connectionText(connection.configReference) },
       { label: "Certification", value: <StatusBadge value={connection.certificationStatus} /> },
@@ -53,5 +52,6 @@ export async function IntegrationDetailScreen({ connectionId }: { connectionId: 
       { label: "Headers", value: <code className="break-all tabular-nums text-xs">x-openfront-tenant-id · x-openfront-connection-id</code> },
       { label: "Signature covers", value: "Timestamp, tenant, connection, raw body" },
     ]} />
+    <details className="rounded-[4px] border bg-card px-4 py-2 text-xs text-muted-foreground"><summary className="inline-flex min-h-11 cursor-pointer items-center md:min-h-0">For the provider setup</summary><dl className="mt-2 grid gap-1 pb-2"><dt>Connection record (x-openfront-connection-id)</dt><dd><code className="break-all tabular-nums text-foreground">{connection.id}</code></dd></dl></details>
   </OperatorShell>;
 }

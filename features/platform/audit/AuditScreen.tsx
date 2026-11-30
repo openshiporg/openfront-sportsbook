@@ -7,7 +7,7 @@ import { pageFrom, PLATFORM_PAGE_SIZE, type PlatformSearchParams } from "../lib/
 import { getAuditAnchors, getAuditEvents } from "./actions";
 import { AuditPageClient } from "./screens/AuditPageClient";
 import { keystoneContext } from "@/features/keystone/context";
-import { auditActionText, auditActorText, auditTargetReference, auditTargetType } from "../lib/audit-words";
+import { auditActionText, auditActorText, auditTargetReference, auditTargetType, auditReasonText, anchorPlaceText } from "../lib/audit-words";
 import { advanceAuditAnchor } from "@/features/sportsbook/operations/audit-anchor";
 
 /** Server screen: authorizes audit read, loads one page of the trail through GraphQL and checks its hash links. */
@@ -34,7 +34,7 @@ export async function AuditScreen({ searchParams }: { searchParams?: PlatformSea
   const chainIssues = brokenPointers + forks;
   const latestAnchored = anchorResult.success ? anchorResult.data.latestAnchored : null;
   const anchors = anchorResult.success ? {
-    rows: anchorResult.data.anchors.map((anchor) => ({ id: anchor.id, status: anchor.status || "UNKNOWN", chainHead: shortId(anchor.chainHeadHash || "") || "—", eventCount: anchor.eventCount, anchored: dateTime(anchor.anchoredAt), externalReference: anchor.externalReference || "—" })),
+    rows: anchorResult.data.anchors.map((anchor) => ({ id: anchor.id, status: anchor.status || "UNKNOWN", chainHead: shortId(anchor.chainHeadHash || "") || "—", eventCount: anchor.eventCount, anchored: dateTime(anchor.anchoredAt), externalReference: anchorPlaceText(anchor.externalReference) })),
     total: anchorResult.data.total,
     latestAnchoredCount: latestAnchored?.eventCount ?? null,
     latestAnchoredAt: latestAnchored ? dateTime(latestAnchored.anchoredAt) : null,
@@ -48,6 +48,6 @@ export async function AuditScreen({ searchParams }: { searchParams?: PlatformSea
   const actorCandidates = [...new Set(events.map((event) => event.actorId).filter((id): id is string => Boolean(id)))];
   const playerIds = new Set<string>(actorCandidates.length ? (await keystoneContext.prisma.player.findMany({ where: { tenantId: operator.tenantId, id: { in: actorCandidates } }, select: { id: true } })).map((player: { id: string }) => player.id) : []);
   return <OperatorShell active="Audit" eyebrow="Audit evidence" title="Audit trail" tone={chainIssues ? "alert" : "ok"} meta={`${chainIssues ? `${chainIssues} chain issues` : "Chain intact"} · ${total} events · page ${page}`} tenantName={operator.tenantName}>
-    <AuditPageClient data={{ rows: events.map((event) => ({ id: event.id, action: actionText(event.action), target: [auditTargetType(event.targetType), auditTargetReference(event.targetType, event.targetId, staffNames)].filter(Boolean).join(" · "), actor: `${auditActorText(event.actorId, staffNames, playerIds)} · ${event.reason || "No reason given"}`, recorded: dateTime(event.createdAt) })), page, pageSize: PLATFORM_PAGE_SIZE, total, operatorEvents, workerEvents, brokenPointers, forks, anchors }} />
+    <AuditPageClient data={{ rows: events.map((event) => ({ id: event.id, action: actionText(event.action), target: [auditTargetType(event.targetType), auditTargetReference(event.targetType, event.targetId, staffNames)].filter(Boolean).join(" · "), actor: `${auditActorText(event.actorId, staffNames, playerIds)} · ${auditReasonText(event.reason)}`, recorded: dateTime(event.createdAt) })), page, pageSize: PLATFORM_PAGE_SIZE, total, operatorEvents, workerEvents, brokenPointers, forks, anchors }} />
   </OperatorShell>;
 }

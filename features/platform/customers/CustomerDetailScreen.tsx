@@ -166,13 +166,13 @@ export async function CustomerDetailScreen({ playerId }: { playerId: string }) {
     <div className="grid gap-4 xl:grid-cols-2">
       <RecordList
         title="Consents"
-        columns={["Type", "Policy", "Given / withdrawn", "State"]}
+        columns={["Agreed to", "Version", "Given / withdrawn", "State"]}
         rows={consents.map((item: any) => ({
           id: item.id,
           status: consentState(item),
           cells: [
-            item.type || "—",
-            <Mono key="policy" className="text-xs">{item.policyVersion || "—"}</Mono>,
+            ({ PRIVACY: "Privacy notice", TERMS: "Terms and house rules", MARKETING: "Marketing messages", AGE: "Age declaration" } as Record<string, string>)[String(item.type)] ?? (item.type ? String(item.type).charAt(0) + String(item.type).slice(1).toLowerCase() : "—"),
+            <Mono key="policy" className="text-xs">{/-v(\d+)$/.test(String(item.policyVersion || "")) ? `Version ${/-v(\d+)$/.exec(String(item.policyVersion))![1]}` : item.policyVersion || "—"}</Mono>,
             <Mono key="window" className="text-xs">{dateTime(item.givenAt)} / {dateTime(item.withdrawnAt)}</Mono>,
             <StatusBadge key="state" value={consentState(item)} />,
           ],

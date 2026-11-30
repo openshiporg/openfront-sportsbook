@@ -4,7 +4,7 @@ import { Mono } from "../components/kit";
 import { OperatorShell, TenantRequired } from "../components/OperatorShell";
 import { DetailGrid, WorkflowNote } from "../components/WorkflowUI";
 import { dateTime } from "../lib/format";
-import { auditActionText, auditActorText, auditTargetHref, auditTargetReference, auditTargetType } from "../lib/audit-words";
+import { auditActionText, auditActorText, auditTargetHref, auditTargetReference, auditTargetType, auditReasonText } from "../lib/audit-words";
 import { platformPrisma as prisma } from "../lib/operator";
 import { getOperatorContext } from "../lib/operator";
 import { ReadFailed } from "../components/ReadFailed";
@@ -35,7 +35,7 @@ export async function AuditDetailScreen({ auditId }: { auditId: string }) {
       { label: "Who", value: auditActorText(event.actorId, staffNames, new Set(player ? [player.id] : [])) },
       { label: "When", value: <Mono>{dateTime(event.createdAt)}</Mono> },
       { label: "Record", value: targetHref ? <Link href={targetHref} className={link}>{[auditTargetType(event.targetType), targetRef].filter(Boolean).join(" · ") || "Open record"}</Link> : [auditTargetType(event.targetType), targetRef].filter(Boolean).join(" · ") },
-      { label: "Reason", value: event.reason || "No reason recorded" },
+      { label: "Reason", value: auditReasonText(event.reason) },
       { label: "Chain", value: <span className="flex flex-wrap gap-x-4">{event.previousHash ? (previous ? <Link href={`/dashboard/platform/audit/${previous.id}`} className={link}>Previous record</Link> : "Previous record not found") : "First record"}{next ? <Link href={`/dashboard/platform/audit/${next.id}`} className={link}>Next record</Link> : null}</span> },
     ]} />
     <section className="space-y-2" aria-labelledby="audit-proof">

@@ -41,3 +41,29 @@ export function auditActorText(id: string | null | undefined, staffNames: Map<st
   if (/^(sportsbook-worker|house-|system)/.test(id)) return "Automatic";
   return "Former staff member";
 }
+
+const reasonWords: Record<string, string> = {
+  TOTP: "Two-step code", PASSWORD: "Password", PASSWORD_REGISTRATION: "Signed up with a password", STRAIGHT: "Single bet", PARLAY: "Parlay",
+  HOUSE_SLATE: "House schedule", COUNTRY_PERMITTED: "Place is licensed", GEO_REQUIRED: "Location not confirmed", KYC_REQUIRED: "Details not confirmed",
+  OPERATOR_POLICY_PASSED: "Age and place rules passed", APPROVED_RESULTS: "Approved results", INSUFFICIENT_FUNDS: "Not enough cash",
+  PROVIDER_CONFIRMED: "Confirmed by the payment provider", CUSTOMER_PAYMENT_PREPARED: "Card payment started", PENDING_INDEPENDENT_APPROVAL: "Waiting for a second person",
+  GEO_BLOCKED: "Place not licensed", STAKE_LIMIT: "Over the stake limit", PRICE_CHANGED: "Price changed",
+};
+
+/** The reason on an audit entry in words: known codes are translated, other CODE_WORDS read as a sentence, free text is kept. */
+export function auditReasonText(value: unknown) {
+  const text = String(value ?? "").trim();
+  if (!text) return "No reason given";
+  if (reasonWords[text]) return reasonWords[text];
+  if (/^[A-Z0-9_]+$/.test(text)) { const words = text.replaceAll("_", " ").toLowerCase(); return words[0].toUpperCase() + words.slice(1); }
+  return text;
+}
+
+/** Where an audit anchor was written, in words; the path itself stays on the record for auditors. */
+export function anchorPlaceText(reference: unknown) {
+  const text = String(reference ?? "");
+  if (!text) return "—";
+  if (text.startsWith("file:")) return "Server audit file";
+  if (/^s3:|^https?:/.test(text)) return "Off-site audit store";
+  return "Recorded";
+}
