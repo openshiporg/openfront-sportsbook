@@ -1,7 +1,7 @@
 'use server';
 
 import type { KeystoneResponse } from "@/features/dashboard/lib/keystoneClient";
-import { perIdSelections, perIdValue, platformRead } from "../../lib/graphql";
+import { perIdValue, platformRead, readPerIdCounts } from "../../lib/graphql";
 
 export type WagerListRecord = {
   id: string;
@@ -53,16 +53,12 @@ export async function getWagers({ page, pageSize, search, status, referenceIds }
   `, { where, take: pageSize, skip: (page - 1) * pageSize });
   if (!list.success) return list;
   const ids = list.data.wagers.map((wager) => wager.id);
-  const decisions = perIdSelections(ids, "d", (id) => `acceptanceDecisionsCount(where: { wager: { id: { equals: ${id} } }, accepted: { equals: true } })`);
-  const disputes = perIdSelections(ids, "x", (id) => `disputesCount(where: { wager: { id: { equals: ${id} } } })`);
-  const counts = ids.length ? await platformRead<Record<string, number>>(`
-    query WagerReceiptCounts(${decisions.declarations} ${disputes.declarations}) {
-      ${decisions.selections}
-      ${disputes.selections}
-    }
-  `, { ...decisions.variables, ...disputes.variables }) : null;
-  if (counts && !counts.success) return counts;
-  const countData = counts?.success ? counts.data : {};
+  const counts = await readPerIdCounts("WagerReceiptCounts", ids, [
+    ["d", (id) => `acceptanceDecisionsCount(where: { wager: { id: { equals: ${id} } }, accepted: { equals: true } })`],
+    ["x", (id) => `disputesCount(where: { wager: { id: { equals: ${id} } } })`],
+  ]);
+  if (!counts.success) return counts;
+  const countData = counts.data;
   return {
     success: true,
     data: {

@@ -1,7 +1,7 @@
 'use server';
 
 import type { KeystoneResponse } from "@/features/dashboard/lib/keystoneClient";
-import { perIdSelections, perIdValue, platformRead } from "../../lib/graphql";
+import { perIdValue, platformRead, readPerIdCounts } from "../../lib/graphql";
 
 export type CustomerListRecord = {
   id: string;
@@ -48,18 +48,13 @@ export async function getCustomers({ page, pageSize, search, kycStatus, referenc
   `, { where, take: pageSize, skip: (page - 1) * pageSize });
   if (!list.success) return list;
   const ids = list.data.players.map((player) => player.id);
-  const kyc = perIdSelections(ids, "k", (id) => `verificationCasesCount(where: { player: { id: { equals: ${id} } } })`);
-  const aml = perIdSelections(ids, "a", (id) => `aMLCasesCount(where: { player: { id: { equals: ${id} } } })`);
-  const restriction = perIdSelections(ids, "r", (id) => `accountRestrictionsCount(where: { player: { id: { equals: ${id} } }, status: { equals: ACTIVE } })`);
-  const counts = ids.length ? await platformRead<Record<string, number>>(`
-    query CustomerQueueCounts(${kyc.declarations} ${aml.declarations} ${restriction.declarations}) {
-      ${kyc.selections}
-      ${aml.selections}
-      ${restriction.selections}
-    }
-  `, { ...kyc.variables, ...aml.variables, ...restriction.variables }) : null;
-  if (counts && !counts.success) return counts;
-  const countData = counts?.success ? counts.data : {};
+  const counts = await readPerIdCounts("CustomerQueueCounts", ids, [
+    ["k", (id) => `verificationCasesCount(where: { player: { id: { equals: ${id} } } })`],
+    ["a", (id) => `aMLCasesCount(where: { player: { id: { equals: ${id} } } })`],
+    ["r", (id) => `accountRestrictionsCount(where: { player: { id: { equals: ${id} } }, status: { equals: ACTIVE } })`],
+  ]);
+  if (!counts.success) return counts;
+  const countData = counts.data;
   return {
     success: true,
     data: {

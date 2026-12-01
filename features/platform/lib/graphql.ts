@@ -23,7 +23,33 @@ export function perIdSelections(ids: string[], prefix: string, selection: (varia
   };
 }
 
-/** The aliased value for row `index` from a perIdSelections query. */
+/** Aliases per request, kept under the /api/graphql guard's limit (MAX_GRAPHQL_QUERY_ALIASES = 100). */
+const PER_ID_ALIASES_PER_REQUEST = 90;
+
+/**
+ * Per-row counts for a page of ids: one aliased selection per id and field (`k0`, `a0`, … keyed by the row's
+ * index on the page), sent in as many requests as needed to stay under the alias limit. A 50-row page with three
+ * counts per row is 150 aliases; sent as one query the guard refused it and the whole list failed to load.
+ */
+export async function readPerIdCounts(name: string, ids: string[], fields: Array<[prefix: string, selection: (variable: string) => string]>): Promise<KeystoneResponse<Record<string, number>>> {
+  const data: Record<string, number> = {};
+  if (!ids.length || !fields.length) return { success: true, data };
+  const rowsPerRequest = Math.max(1, Math.floor(PER_ID_ALIASES_PER_REQUEST / fields.length));
+  for (let start = 0; start < ids.length; start += rowsPerRequest) {
+    const rows = ids.slice(start, start + rowsPerRequest).map((id, offset) => ({ id, index: start + offset }));
+    const declarations: string[] = [], selections: string[] = [], variables: Record<string, string> = {};
+    for (const [prefix, selection] of fields) for (const row of rows) {
+      const key = `${prefix}${row.index}`;
+      declarations.push(`$${key}: ID!`); selections.push(`${key}: ${selection(`$${key}`)}`); variables[key] = row.id;
+    }
+    const batch = await platformRead<Record<string, number>>(`query ${name}(${declarations.join(" ")}) {\n${selections.join("\n")}\n}`, variables);
+    if (!batch.success) return batch;
+    Object.assign(data, batch.data);
+  }
+  return { success: true, data };
+}
+
+/** The aliased value for row `index` from a readPerIdCounts (or perIdSelections) query. */
 export function perIdValue<T>(data: Record<string, unknown> | null | undefined, prefix: string, index: number): T | undefined {
   return data?.[`${prefix}${index}`] as T | undefined;
 }
