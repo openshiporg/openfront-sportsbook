@@ -1,3 +1,4 @@
+import { runWithTenantScope } from '../../keystone/tenant-scope'
 import { createHash } from 'node:crypto'
 import type { PrismaClient } from '../../keystone/prisma'
 import { enforceDurableRate, trustedClientKey } from './durable-abuse'
@@ -21,7 +22,8 @@ export async function customerRateLimit(
 
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
-      await prisma.$transaction(tx => enforceDurableRate(tx, context.tenantId ?? null, clientKey, scope, limit, windowMs), { isolationLevel: 'Serializable' })
+      // Global buckets (no tenant yet) and tenant buckets each run in their own scope, whatever scope the request entered.
+      await runWithTenantScope(context.tenantId ?? null, () => prisma.$transaction(tx => enforceDurableRate(tx, context.tenantId ?? null, clientKey, scope, limit, windowMs), { isolationLevel: 'Serializable' }))
       return false
     } catch (error) {
       const message = error instanceof Error ? error.message : ''

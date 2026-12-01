@@ -1,6 +1,27 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { workAsyncStorage } from 'next/dist/server/app-render/work-async-storage.external'
 
-const tenantStorage = new AsyncLocalStorage<string | null>()
+// One store per process: Next can evaluate this module once per bundle, while the Keystone context (and its scoped
+// Prisma proxy) is a single process-wide instance. Every copy must read and write the same scope.
+const shared = globalThis as typeof globalThis & { __sportsbookTenantScope?: { storage: AsyncLocalStorage<string | null>; requests: WeakMap<object, string> } }
+shared.__sportsbookTenantScope ??= { storage: new AsyncLocalStorage<string | null>(), requests: new WeakMap<object, string>() }
+const tenantStorage = shared.__sportsbookTenantScope.storage
+/**
+ * The tenant a Next request entered, keyed by that request's own work store. `enterWith` alone is not enough: on
+ * Node 24 (AsyncContextFrame) a scope entered inside an awaited helper does not reach its caller, so a page or route
+ * that authenticates through a helper would run its later reads unscoped (row-level security then returns nothing).
+ */
+const requestTenants = shared.__sportsbookTenantScope.requests
+const requestStore = (): object | undefined => {
+  try { return workAsyncStorage.getStore() ?? undefined } catch { return undefined }
+}
+/** The scope for the next query: an explicit runWithTenantScope wins, then the tenant this request entered. */
+const activeScope = (): string | null | undefined => {
+  const explicit = tenantStorage.getStore()
+  if (explicit !== undefined) return explicit
+  const store = requestStore()
+  return store ? requestTenants.get(store) : undefined
+}
 const modelOperations = new Set(['aggregate', 'count', 'create', 'createMany', 'delete', 'deleteMany', 'findFirst', 'findFirstOrThrow', 'findMany', 'findUnique', 'findUniqueOrThrow', 'groupBy', 'update', 'updateMany', 'upsert'])
 const rawOperations = new Set(['$executeRaw', '$executeRawUnsafe', '$queryRaw', '$queryRawUnsafe'])
 
@@ -11,10 +32,13 @@ export function runWithTenantScope<T>(tenantId: string | null, work: TenantWork<
 }
 
 export function currentTenantScope(): string | null {
-  return tenantStorage.getStore() ?? null
+  return activeScope() ?? null
 }
 
+/** The rest of this request runs in `tenantId`'s scope (row-level security applies to every later read). */
 export function enterTenantScope(tenantId: string): void {
+  const store = requestStore()
+  if (store) requestTenants.set(store, tenantId)
   tenantStorage.enterWith(tenantId)
 }
 
@@ -75,7 +99,7 @@ export function tenantScopedPrisma<Client extends object>(client: Client): Clien
     get(target, property, receiver) {
       if (property === '$transaction') {
         return (work: any, options?: any) => {
-          const tenantId = tenantStorage.getStore()
+          const tenantId = activeScope()
           const settle = (results: any[]) => results.map(rethrowKeystonePrismaError)
           if (Array.isArray(work)) {
             if (tenantId === undefined) return target.$transaction.call(target, work, options).then(settle)
@@ -92,7 +116,7 @@ export function tenantScopedPrisma<Client extends object>(client: Client): Clien
 
       if (typeof property === 'string' && rawOperations.has(property)) {
         return (...args: any[]) => {
-          const tenantId = tenantStorage.getStore()
+          const tenantId = activeScope()
           if (tenantId === undefined) return rethrowing(target[property](...args))
           return withLocalTenant(tenantId, (tx) => rethrowing(tx[property](...args)))
         }
@@ -105,7 +129,7 @@ export function tenantScopedPrisma<Client extends object>(client: Client): Clien
             const method = Reflect.get(delegate, operation, delegateReceiver)
             if (typeof operation !== 'string' || !modelOperations.has(operation) || typeof method !== 'function') return method
             return (...args: any[]) => {
-              const tenantId = tenantStorage.getStore()
+              const tenantId = activeScope()
               if (tenantId === undefined) return rethrowing(method.apply(delegate, args))
               return withLocalTenant(tenantId, (tx) => rethrowing(tx[property][operation](...args)))
             }

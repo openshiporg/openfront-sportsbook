@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { keystoneContext } from '@/features/keystone/context'
+import { runWithTenantScope } from '@/features/keystone/tenant-scope'
 import { resolveTenantCurrency } from '@/features/sportsbook/customer/currency'
 import { resolveCustomerTerms } from '@/features/sportsbook/customer/credentials'
 import { fundingBoundsMinor } from '@/features/sportsbook/customer/funding'
@@ -33,7 +34,7 @@ export const getStorefrontRules = cache(async function (): Promise<StorefrontRul
   const brand = await getStorefrontDisplayBrand()
   if (!brand) return null
   const prisma: any = keystoneContext.prisma
-  try {
+  return runWithTenantScope(brand.tenantId, async () => { try {
     const now = new Date()
     const [policy, currency, rules, terms] = await Promise.all([
       resolveCustomerPolicy(prisma, brand.tenantId),
@@ -66,5 +67,5 @@ export const getStorefrontRules = cache(async function (): Promise<StorefrontRul
     }
   } catch {
     return null
-  }
+  } })
 })

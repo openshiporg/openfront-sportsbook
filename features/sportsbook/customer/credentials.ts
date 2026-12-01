@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto'
 import type { PrismaClient } from '../../keystone/prisma'
 import { resolvePublicBrand, resolvePublicTenant } from '../api/public-tenant'
+import { runWithTenantScope } from '../../keystone/tenant-scope'
 import { provisionCustomerInTransaction } from '../api/customer-provisioning'
 import { evidenceHash } from '../domain/engine'
 import { isRetryableTransactionError, transactionBackoff } from '../domain/transaction'
@@ -235,7 +236,8 @@ export async function requestCustomerRecovery(prisma: PrismaClient, input: { ema
   // recovery credential: only the account's mailbox receives it. Issuance and delivery run
   // after the response so mail latency or outage cannot reveal which addresses exist.
   if (credential && credential.status !== 'CLOSED') {
-    void issueCustomerRecovery(prisma, tenant.id, credential, email).catch(() => console.error('Customer recovery could not be issued.'))
+    // Detached from the request: carry this tenant's scope explicitly.
+    void runWithTenantScope(tenant.id, () => issueCustomerRecovery(prisma, tenant.id, credential, email)).catch(() => console.error('Customer recovery could not be issued.'))
   }
   return { accepted: true as const }
 }
@@ -255,9 +257,10 @@ async function issueCustomerRecovery(prisma: PrismaClient, tenantId: string, cre
 export async function completeCustomerRecovery(prisma: PrismaClient, input: { token: unknown; password: unknown }) {
   const token = String(input.token ?? '')
   if (!/^[A-Za-z0-9_-]{40,128}$/.test(token)) throw new CustomerError('INVALID_RECOVERY_TOKEN', 400)
-  const record = await prisma.customerRecoveryToken.findUnique({ where: { tokenDigest: digestCustomerToken(token) }, include: { player: true } })
-  if (!record?.player || record.purpose !== 'RESET_PASSWORD' || record.consumedAt || record.expiresAt <= new Date()) throw new CustomerError('INVALID_RECOVERY_TOKEN', 400)
+  // The storefront's tenant first: the token is then looked up in that tenant's scope only.
   const tenant = await resolvePublicTenant(prisma)
+  const record = await runWithTenantScope(tenant.id, () => prisma.customerRecoveryToken.findUnique({ where: { tokenDigest: digestCustomerToken(token) }, include: { player: true } }))
+  if (!record?.player || record.purpose !== 'RESET_PASSWORD' || record.consumedAt || record.expiresAt <= new Date()) throw new CustomerError('INVALID_RECOVERY_TOKEN', 400)
   if (record.tenantId !== tenant.id || record.player.tenantId !== tenant.id) throw new CustomerError('INVALID_RECOVERY_TOKEN', 400)
   const password = validateCustomerPassword(input.password)
   const passwordHash = await hashCustomerPassword(password)

@@ -38,9 +38,8 @@ async function tenantAuditFrontier(tenantId: string, now: Date) {
 export async function GET(request: Request) {
   try {
     const now = new Date()
-    const [migration, degradedProviders, role, rlsTables, rlsCoverage, tenants, exposureMismatch, privilegedWithoutMfa] = await Promise.all([
+    const [migration, role, rlsTables, rlsCoverage, tenants] = await Promise.all([
       keystoneContext.prisma.$queryRaw<Array<{ migration_name: string; finished: boolean; rolled_back: boolean }>>`SELECT migration_name, finished_at IS NOT NULL AS finished, rolled_back_at IS NOT NULL AS rolled_back FROM "_prisma_migrations" ORDER BY started_at ASC`,
-      keystoneContext.prisma.providerConnection.count({ where: { status: 'DEGRADED' } }),
       keystoneContext.prisma.$queryRaw<Array<{ bypass: boolean; superuser: boolean }>>`SELECT rolbypassrls AS bypass, rolsuper AS superuser FROM pg_roles WHERE rolname = current_user`,
       keystoneContext.prisma.$queryRaw<Array<{ count: bigint }>>`SELECT count(*)::bigint AS count FROM pg_class table_meta JOIN pg_namespace namespace ON namespace.oid=table_meta.relnamespace WHERE namespace.nspname='public' AND table_meta.relrowsecurity`,
       keystoneContext.prisma.$queryRaw<Array<{ unprotected: bigint; owned_without_force: bigint }>>`SELECT
@@ -50,9 +49,16 @@ export async function GET(request: Request) {
         (SELECT count(*)::bigint FROM pg_class tbl JOIN pg_namespace ns ON ns.oid = tbl.relnamespace
           WHERE ns.nspname = 'public' AND tbl.relkind = 'r' AND tbl.relrowsecurity AND NOT tbl.relforcerowsecurity AND pg_get_userbyid(tbl.relowner) = current_user) AS owned_without_force`,
       keystoneContext.prisma.tenant.findMany({ select: { id: true } }),
-      keystoneContext.prisma.$queryRaw<Array<{count:bigint}>>`SELECT count(*)::bigint AS count FROM "ExposurePosition" p WHERE p."scopeType"='MARKET' AND (p."stakeMinor"::numeric,p."liabilityMinor"::numeric)<>(SELECT coalesce(sum(a."remainingStakeMinor"::numeric) FILTER (WHERE a.status<>'CLOSED'),0),coalesce(sum(a."remainingLiabilityMinor"::numeric) FILTER (WHERE a.status<>'CLOSED'),0) FROM "WagerExposureAllocation" a WHERE a.tenant=p.tenant AND a.market=p."scopeId")`,
-      keystoneContext.prisma.user.count({where:{tenantId:{not:null},operatorMfaEnabled:false,role:{is:{OR:[{canManageSportsbook:true},{canTrade:true},{canManageRisk:true},{canManageCompliance:true},{canManageFinance:true},{canManageIntegrations:true},{canApproveSensitiveActions:true},{canManageRoles:true}]}}}}),
     ])
+    // Tenant data is read per tenant, in that tenant's row-level-security scope (an unscoped read sees no rows).
+    const perTenant = await Promise.all(tenants.map((tenant: { id: string }) => runWithTenantScope(tenant.id, () => Promise.all([
+      keystoneContext.prisma.providerConnection.count({ where: { tenantId: tenant.id, status: 'DEGRADED' } }),
+      keystoneContext.prisma.$queryRaw<Array<{count:bigint}>>`SELECT count(*)::bigint AS count FROM "ExposurePosition" p WHERE p.tenant=${tenant.id} AND p."scopeType"='MARKET' AND (p."stakeMinor"::numeric,p."liabilityMinor"::numeric)<>(SELECT coalesce(sum(a."remainingStakeMinor"::numeric) FILTER (WHERE a.status<>'CLOSED'),0),coalesce(sum(a."remainingLiabilityMinor"::numeric) FILTER (WHERE a.status<>'CLOSED'),0) FROM "WagerExposureAllocation" a WHERE a.tenant=p.tenant AND a.market=p."scopeId")`,
+      keystoneContext.prisma.user.count({where:{tenantId:tenant.id,operatorMfaEnabled:false,role:{is:{OR:[{canManageSportsbook:true},{canTrade:true},{canManageRisk:true},{canManageCompliance:true},{canManageFinance:true},{canManageIntegrations:true},{canApproveSensitiveActions:true},{canManageRoles:true}]}}}}),
+    ]))))
+    const degradedProviders = perTenant.reduce((sum: number, [count]: any[]) => sum + Number(count), 0)
+    const exposureMismatch = [{ count: perTenant.reduce((sum: bigint, [, rows]: any[]) => sum + BigInt(rows[0]?.count ?? 0), BigInt(0)) }]
+    const privilegedWithoutMfa = perTenant.reduce((sum: number, [, , count]: any[]) => sum + Number(count), 0)
     const externalAnchoringConfigured = Boolean(auditAnchorSettings())
     // Anchoring advances on this request (idempotent, rate-limited per tenant); no background worker.
     if (externalAnchoringConfigured) await advanceAuditAnchors(keystoneContext.prisma, tenants.map((tenant: { id: string }) => tenant.id), now)

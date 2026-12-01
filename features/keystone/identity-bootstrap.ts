@@ -26,3 +26,20 @@ export async function bootstrapCustomerSessionTenant(prisma: any, tokenDigest: s
     return rows[0]?.tenant ?? null
   }))
 }
+
+/** Whether any staff account exists (all tenants). Pre-tenant: through the definer function, never a row read. */
+export async function operatorUsersExist(prisma: any): Promise<boolean> {
+  const rows: Array<{ exists: boolean }> = await prisma.$queryRaw`SELECT operator_users_exist() AS exists`
+  return rows[0]?.exists === true
+}
+
+/**
+ * The tenant of the staff account with this email, for password sign-in and reset only: those requests carry no
+ * session yet. Returns only the tenant id (null for no account, or one not yet assigned to a tenant); the password
+ * check itself then reads the account inside that tenant's scope.
+ */
+export async function operatorLoginTenant(prisma: any, email: string): Promise<string | null> {
+  if (!email) return null
+  const rows: Array<{ tenant: string | null }> = await prisma.$queryRaw`SELECT operator_login_tenant(${email}) AS tenant`
+  return rows[0]?.tenant ?? null
+}

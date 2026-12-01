@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { headers } from 'next/headers'
 import { keystoneContext } from '@/features/keystone/context'
+import { runWithTenantScope } from '@/features/keystone/tenant-scope'
 import { resolvePublicBrand, resolvePublicTenant } from '@/features/sportsbook/api/public-tenant'
 import { resolveCustomerPolicy } from '@/features/sportsbook/customer/policy'
 import type { StorefrontBrand } from '@/features/storefront/customer/components/StorefrontBrand'
@@ -9,28 +10,20 @@ type DisplayBrand = { tenantId: string; name: string; logoIcon: string; logoColo
 
 /**
  * The operator brand this storefront displays. Display only (header, logo, titles, which records a page may
- * show); customer actions keep the customer API's own tenant resolution. Order: the public storefront domain,
- * then a brand whose domain is the host being served, then the install's single operator-owned brand.
+ * show); customer actions keep the customer API's own tenant resolution. Order: the public storefront domain
+ * (else the install's single operator-owned brand), then a brand whose domain is the host being served.
  */
 export const getStorefrontDisplayBrand = cache(async function (): Promise<DisplayBrand | null> {
   const prisma: any = keystoneContext.prisma
-  try {
-    const tenant = await resolvePublicTenant(prisma)
-    const brand = await resolvePublicBrand(prisma, tenant.id)
+  const display = async (domain?: string | null) => {
+    const tenant = domain === undefined ? await resolvePublicTenant(prisma) : await resolvePublicTenant(prisma, domain)
+    const brand = await runWithTenantScope(tenant.id, () => resolvePublicBrand(prisma, tenant.id, domain ?? undefined))
     return { tenantId: tenant.id, name: brand.name, logoIcon: brand.logoIcon, logoColor: brand.logoColor }
-  } catch {}
+  }
+  try { return await display() } catch {}
   try {
-    const active = { status: 'ACTIVE', tenant: { status: 'ACTIVE' } }
     const host = ((await headers()).get('host') ?? '').toLowerCase().replace(/:\d+$/, '')
-    const select = { tenantId: true, name: true, logoIcon: true, logoColor: true }
-    const byHost = host ? await prisma.brand.findFirst({ where: { ...active, domain: host }, orderBy: { createdAt: 'asc' }, select }) : null
-    if (byHost) return byHost
-    const brands = await prisma.brand.findMany({ where: active, orderBy: { createdAt: 'asc' }, select, take: 50 })
-    const owned = []
-    for (const brand of brands) {
-      if (await prisma.user.findFirst({ where: { tenantId: brand.tenantId, role: { canAccessDashboard: true } }, select: { id: true } })) owned.push(brand)
-    }
-    return new Set(owned.map(brand => brand.tenantId)).size === 1 ? owned[0] : null
+    return host ? await display(host) : null
   } catch {
     return null
   }
@@ -41,7 +34,7 @@ export const getStorefrontBrand = cache(async function (): Promise<StorefrontBra
   const brand = await getStorefrontDisplayBrand()
   if (!brand) return null
   // The minimum age shown beside the helpline is the one identity checks enforce.
-  const minimumAge = await resolveCustomerPolicy(keystoneContext.prisma, brand.tenantId).then(policy => policy.minimumAge).catch(() => undefined)
+  const minimumAge = await runWithTenantScope(brand.tenantId, () => resolveCustomerPolicy(keystoneContext.prisma, brand.tenantId)).then(policy => policy.minimumAge).catch(() => undefined)
   return { name: brand.name || '', logoIcon: brand.logoIcon || '', logoColor: brand.logoColor || '0', minimumAge: minimumAge && Number.isFinite(minimumAge) ? minimumAge : undefined }
 })
 

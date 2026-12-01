@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 const graphql = String.raw
+import { runWithTenantScope } from '../tenant-scope'
 import { evaluateAcceptance, evidenceHash, settlementAmount } from '../../sportsbook/domain/engine'
 import { reverseJournal, settlementJournal, validateJournal, type Journal } from '../../sportsbook/domain/ledger'
 import { buildOnboardingFixture, ensurePromotionsThenComplete, preparePromotionProgress } from '../../sportsbook/domain/onboarding'
@@ -115,6 +116,9 @@ export const sportsbookResolvers={
         if(actor.tenantId){if(!existingTenant||existingTenant.id!==actor.tenantId)throw new Error('ONBOARDING_TENANT_MISMATCH')}else if(existingTenant)throw new Error('ONBOARDING_SLUG_UNAVAILABLE')
         if(existingTenant){const operatorStage=await tx.onboardingProgress.findFirst({where:{tenantId:existingTenant.id,stage:'OPERATOR'}}),manifest=(operatorStage?.details as any)?.manifest;if(!manifest?.fixtureHash)throw new Error('ONBOARDING_SETUP_UNVERIFIABLE');if(manifest.fixtureHash!==fixture.fixtureHash)throw new Error('ONBOARDING_CONFLICT')}
         if(existingTenant&&(existingTenant.name!==args.operatorName||existingTenant.defaultTimezone!==args.timezone))throw new Error('ONBOARDING_CONFLICT');const tenant=existingTenant??await tx.tenant.create({data:{name:args.operatorName,slug:args.slug,status:'ACTIVE',defaultTimezone:args.timezone}})
+        // Every row below belongs to this tenant: scope the rest of the transaction to it (row-level security).
+        await tx.$queryRaw`SELECT set_config('app.tenant_id', ${tenant.id}, true)`
+        if(!actor.tenantId){const claimed=await tx.$queryRaw`SELECT claim_operator_tenant(${actor.id}, ${tenant.id}) AS claimed`;if(Number((claimed as any[])[0]?.claimed)!==1)throw new Error('ONBOARDING_TENANT_MISMATCH')}
         const existingBrand=await tx.brand.findFirst({where:{tenantId:tenant.id}});if(existingBrand&&(existingBrand.domain!==args.domain||existingBrand.name!==args.brandName))throw new Error('ONBOARDING_CONFLICT');const brand=existingBrand??await tx.brand.create({data:{tenantId:tenant.id,name:args.brandName,domain:args.domain,defaultLocale:'en',logoIcon:DEFAULT_STORE_LOGO_ICON,logoColor:DEFAULT_STORE_LOGO_COLOR,status:'ACTIVE'}})
         const jurisdiction=await tx.jurisdiction.upsert({where:{code:args.jurisdictionCode},create:{code:args.jurisdictionCode,authority:'UNCONFIGURED',status:'PENDING'},update:{}})
         if(!await tx.operatorJurisdiction.findFirst({where:{tenantId:tenant.id,jurisdictionId:jurisdiction.id}}))await tx.operatorJurisdiction.create({data:{tenantId:tenant.id,jurisdictionId:jurisdiction.id,licenseReference:'EXTERNAL-GATE',policyVersion:'operator-v1',status:'PENDING'}})
@@ -152,6 +156,7 @@ export const sportsbookResolvers={
         await appendAudit(tx,tenant.id,context.session.itemId,'operator.onboarded','Tenant',tenant.id,'OPERATOR_ONBOARDING',{fixtureHash:fixture.fixtureHash,brandId:brand.id})
         return {tenantId:tenant.id,brandId:brand.id}
       })
+      await runWithTenantScope(applied.tenantId,async()=>{
       await ensurePromotionsThenComplete(
         ()=>ensureStarterPromotions(context.prisma,applied.tenantId),
         async()=>{
@@ -168,6 +173,7 @@ export const sportsbookResolvers={
       // Completion is recorded only after every admitted local stage has committed; a failure above
       // leaves the operator in_progress so the Onboarding screen offers an exact resume.
       await context.prisma.user.updateMany({where:{id:context.session.itemId,tenantId:applied.tenantId},data:{onboardingStatus:'completed'}})
+      })
       return {version:fixture.version,fixtureHash:fixture.fixtureHash,payload:JSON.stringify({...fixture,fullProduct:{tenantId:applied.tenantId,brandId:applied.brandId,structures:['STRAIGHT','PARLAY','SYSTEM','ROUND_ROBIN','TEASER','EACH_WAY'],cashOut:true,promotions:true,inPlay:true}})}
     },
     createCatalogEvent:async(_r:unknown,a:any,context:any)=>{const tenantId=await requireTenant(context,'canTrade');return context.prisma.$transaction(async(tx:any)=>{await assertCurrentActor(tx,context,tenantId,'canTrade');const competition=await tx.competition.findFirst({where:{id:a.competitionId,tenantId}});if(!competition)throw new Error('Not found');const startAt=resolveOperatorInstant(a.startAt,await tenantTimeZone(tx,tenantId),'START_TIME');let selections:any;try{selections=JSON.parse(a.selections)}catch{throw new Error('INVALID_SELECTIONS')}if(!Array.isArray(selections)||selections.length<2||selections.some((x:any)=>!String(x?.key??'').trim()||!String(x?.label??'').trim())||new Set(selections.map((x:any)=>String(x.key).trim())).size!==selections.length)throw new Error('INVALID_SELECTIONS');const definition=await tx.marketDefinition.findFirst({where:{tenantId,key:a.marketDefinition,status:'ACTIVE'},orderBy:{version:'desc'}});if(!definition)throw new Error('MARKET_DEFINITION_NOT_ACTIVE');const duplicate=await tx.event.findFirst({where:{tenantId,externalKey:a.externalKey}});if(duplicate)throw new Error('EXTERNAL_KEY_EXISTS');const event=await tx.event.create({data:{tenantId,competitionId:competition.id,externalKey:a.externalKey,name:a.name,startAt,status:'SCHEDULED',version:1}});const market=await tx.market.create({data:{tenantId,eventId:event.id,definitionId:definition.id,definitionKey:definition.key,parameters:definition.name?{name:definition.name}:{},tradingMode:'PREMATCH',cashOutEnabled:true,status:'SUSPENDED',version:1}});/* Born suspended: a trader prices every selection, then opens it once (assertMarketFirstOpenAllowed). */await tx.tradingStatusChange.create({data:{tenantId,scopeType:'MARKET',scopeId:market.id,fromStatus:AWAITING_PRICES,toStatus:'SUSPENDED',reason:'Awaiting prices',source:'CATALOG',actorId:context.session.itemId,effectiveAt:new Date()}});await tx.selection.createMany({data:selections.map((selection:any)=>({tenantId,marketId:market.id,key:String(selection.key),label:String(selection.label),status:'OPEN'}))});await appendAudit(tx,tenantId,context.session.itemId,'catalog.event_created','Event',event.id,'OPERATOR_ENTRY',{competitionId:competition.id,marketId:market.id,definitionId:definition.id,externalKey:a.externalKey,selections});return event.id})},
