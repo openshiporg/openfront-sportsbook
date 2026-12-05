@@ -11,7 +11,7 @@ function zoneName(timeZone: string) {
   try { return new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longGeneric" }).formatToParts(new Date()).find(part => part.type === "timeZoneName")?.value || timeZone; } catch { return timeZone; }
 }
 
-export type CatalogEventRow = { id: string; name: string; reference: string; competition: string; startsAt: string; status: string | null };
+export type CatalogEventRow = { id: string; name: string; reference: string; competition: string; startsAt: string; status: string | null; started?: boolean };
 export type CatalogOption = { label: string; value: string };
 
 export type CatalogPageData = {
@@ -35,7 +35,9 @@ export type CatalogPageData = {
 
 const basePath = "/dashboard/platform/catalog";
 const createMutation = `mutation CreateCatalog($competitionId:ID!,$externalKey:String!,$name:String!,$startAt:String!,$marketDefinition:String!,$selections:String!){createCatalogEvent(competitionId:$competitionId,externalKey:$externalKey,name:$name,startAt:$startAt,marketDefinition:$marketDefinition,selections:$selections)}`;
-const statusOptions = ["LIVE", "SCHEDULED", "SUSPENDED", "ENDED", "CANCELLED"].map((value) => ({ label: value.charAt(0) + value.slice(1).toLowerCase(), value }));
+const statusOptions = [{ label: "Awaiting result", value: "AWAITING_RESULT" }, ...["LIVE", "SCHEDULED", "SUSPENDED", "ENDED", "CANCELLED"].map((value) => ({ label: value.charAt(0) + value.slice(1).toLowerCase(), value }))];
+// A game still marked Scheduled or Live after its start time reads as waiting for its result (worked out on read).
+const rowState = (event: { status: string | null; started?: boolean }) => event.started && (event.status === "SCHEDULED" || event.status === "LIVE") ? "Started · awaiting result" : stateText(event.status);
 const stateText = (value: string | null | undefined) => { const text = (value || "unknown").replaceAll("_", " ").toLowerCase(); return text.charAt(0).toUpperCase() + text.slice(1); };
 const inputClass = "h-9 w-full min-w-0 rounded-[4px] border bg-background px-4 text-sm";
 
@@ -60,7 +62,7 @@ export function CatalogPageClient({ data }: { data: CatalogPageData }) {
         <ListFilters searchLabel="Search events" searchPlaceholder="Event, key or ID" />
       </div>}
       columns={["Event", "Competition", `Starts (${zoneName(data.timeZone)})`, "State"]}
-      rows={data.rows.map((event) => ({ id: event.id, href: `${basePath}/${event.id}`, status: event.status ?? undefined, cells: [<span key="name">{event.name}</span>, event.competition, <Mono key="starts">{event.startsAt}</Mono>, stateText(event.status)] }))}
+      rows={data.rows.map((event) => ({ id: event.id, href: `${basePath}/${event.id}`, status: event.status ?? undefined, cells: [<span key="name">{event.name}</span>, event.competition, <Mono key="starts">{event.startsAt}</Mono>, rowState(event)] }))}
       filtered={filtered}
       emptyTitle={filtered ? "No matching events" : "No events"}
       emptyAction={<Track>{filtered ? <PillLink size="sm" href={basePath}>Clear filters</PillLink> : hasCompetitions ? <PillLink size="sm" variant="primary" href="#create-event">Create event</PillLink> : <PillLink size="sm" href="/dashboard/platform/onboarding">Open onboarding</PillLink>}</Track>}

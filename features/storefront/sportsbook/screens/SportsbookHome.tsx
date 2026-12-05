@@ -78,7 +78,7 @@ export function SportsbookHome({initialSport,initialCompetition,initialEventId,i
 
  const currency=quote?.currency??session.data?.currency??catalog.data?.currency??'USD'
  const closed=isClosedError(catalog.error)
- const activeAwards=(promotions.data?.awards??[]).filter(award=>['AWARDED','ACTIVE'].includes(award.status)&&BigInt(award.remainingMinor)>0n)
+ const activeAwards=(Array.isArray(promotions.data?.awards)?promotions.data.awards:[]).filter(award=>['AWARDED','ACTIVE'].includes(award.status)&&BigInt(award.remainingMinor)>0n)
  const sportLabel=(item:string)=>item==='All'?'All sports':sportNames.get(item)??item
  const pickSport=(item:string)=>{setSport(item);setCompetition('All')}
 
@@ -154,7 +154,7 @@ export function SportsbookHome({initialSport,initialCompetition,initialEventId,i
         {['SYSTEM','ROUND_ROBIN'].includes(structure)?<label className="grid gap-1.5 text-xs font-semibold  text-sb-mute">Combination size<select value={systemSize} onChange={e=>{setSystemSize(Number(e.target.value));resetQuote()}} className={fieldClass}>{Array.from({length:Math.max(1,selected.length-1)},(_,i)=>i+2).filter(n=>n<=selected.length).map(n=><option key={n}>{n}</option>)}</select></label>:<label className="grid gap-1.5 text-xs font-semibold  text-sb-mute">Price changes<select value={priceConsent} onChange={e=>{setPriceConsent(e.target.value);resetQuote()}} className={fieldClass}><option value="EXACT">Exact only</option><option value="ACCEPT_BETTER">Better only</option><option value="ACCEPT_WITHIN_TOLERANCE">Within policy</option></select></label>}
         <label className="grid gap-1.5 text-xs font-semibold  text-sb-mute">Stake · {catalog.data?.currency??'—'}<input inputMode="decimal" value={stake} onChange={e=>{if(/^\d{0,6}(\.\d{0,2})?$/.test(e.target.value)){setStake(e.target.value);resetQuote()}}} className={cn(fieldClass,'text-right tabular-nums text-lg font-semibold ')}/></label>
        </div>
-       {promotions.data?.promotions.some(item=>item.type==='ODDS_BOOST')&&<p className="text-xs text-sb-mute"><Dot tone="off"/>Odds boosts unavailable</p>}
+       {promotions.data?.promotions?.some(item=>item.type==='ODDS_BOOST')&&<p className="text-xs text-sb-mute"><Dot tone="off"/>Odds boosts unavailable</p>}
        {activeAwards.length>0&&<label className="grid gap-1.5 text-xs font-semibold  text-sb-mute">Funding<select value={bonusAwardId} onChange={e=>{setBonusAwardId(e.target.value);resetQuote()}} className={fieldClass}><option value="">Cash wallet</option>{activeAwards.map(award=><option key={award.id} value={award.id}>{award.type.replaceAll('_',' ')} · {formatMinor(award.remainingMinor,award.currency)}</option>)}</select></label>}
        <label className="flex min-h-11 items-center gap-2.5 text-sm"><input type="checkbox" checked={allowPartial} onChange={e=>setAllowPartial(e.target.checked)} className={checkClass}/><span className="font-medium">Allow partial acceptance</span></label>
       </fieldset>
