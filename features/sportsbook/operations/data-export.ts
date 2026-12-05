@@ -1,3 +1,4 @@
+import { displaySettlementOutcome } from '../domain/settlement-outcome'
 import { createHash } from 'node:crypto'
 import { accountNumber, betReference } from '../domain/references'
 
@@ -37,7 +38,7 @@ export async function buildDataExport(prisma: any, tenantId: string, type: Expor
     const where = type === 'WAGERS' ? { tenantId, createdAt: window } : { tenantId, from_Settlement_wager: { some: { createdAt: window } } }
     const items = await prisma.wager.findMany({ where, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take, include: { from_Settlement_wager: { orderBy: { version: 'desc' }, take: 1 } } })
     header = ['Bet', 'Account', 'Placed (UTC)', 'Type', 'State', 'Currency', 'Stake', 'Possible return', 'Outcome', 'Paid', 'Tax', 'Settled (UTC)']
-    rows = items.map((item: any) => { const settled = item.from_Settlement_wager[0]; return [betReference(item.id), accountNumber(item.playerId), item.createdAt, words(item.structure), words(item.status), item.currency, amount(item.stakeMinor, item.currency), amount(item.potentialReturnMinor, item.currency), settled ? words(settled.outcome) : '', settled ? amount(settled.payoutMinor, item.currency) : '', settled ? amount(settled.taxMinor, item.currency) : '', settled?.createdAt ?? ''] })
+    rows = items.map((item: any) => { const settled = item.from_Settlement_wager[0]; return [betReference(item.id), accountNumber(item.playerId), item.createdAt, words(item.structure), words(item.status), item.currency, amount(item.stakeMinor, item.currency), amount(item.potentialReturnMinor, item.currency), settled ? words(displaySettlementOutcome(settled.outcome, item.stakeMinor, settled.payoutMinor)) : '', settled ? amount(settled.payoutMinor, item.currency) : '', settled ? amount(settled.taxMinor, item.currency) : '', settled?.createdAt ?? ''] })
   } else if (type === 'FINANCE') {
     const items = await prisma.journalEntry.findMany({ where: { tenantId, transaction: { is: { tenantId, effectiveAt: window } } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take, include: { transaction: true, account: true } })
     header = ['Effective (UTC)', 'Journal', 'Journal type', 'Journal state', 'Ledger account', 'Customer account', 'Side', 'Currency', 'Amount']

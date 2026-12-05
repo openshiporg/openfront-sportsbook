@@ -1,3 +1,4 @@
+import { displaySettlementOutcome } from "@/features/sportsbook/domain/settlement-outcome";
 import { MutationForm } from "../../components/MutationForm";
 import { betReference } from "@/features/sportsbook/domain/references"
 import { OperatorShell, TenantRequired } from "../../components/OperatorShell";
@@ -106,7 +107,7 @@ export async function TaxScreen({ searchParams }: { searchParams?: PlatformSearc
       {unassessed.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {unassessed.map((settlement: any) => <MutationForm key={settlement.id} compact
           title={settlement.wagerId ? betReference(settlement.wagerId) : "Settled bet"}
-          description={`${statusText(settlement.outcome)} · ${money(settlement.wager?.stakeMinor, settlement.wager?.currency)} stake · ${money(settlement.payoutMinor, settlement.wager?.currency)} paid · settled ${dateTime(settlement.createdAt)}`}
+          description={`${statusText(displaySettlementOutcome(settlement.outcome, settlement.wager?.stakeMinor, settlement.payoutMinor))} · ${money(settlement.wager?.stakeMinor, settlement.wager?.currency)} stake · ${money(settlement.payoutMinor, settlement.wager?.currency)} paid · settled ${dateTime(settlement.createdAt)}`}
           mutation={assessMutation}
           fields={[
             { name: "settlementId", label: "Settlement", type: "hidden", defaultValue: settlement.id },

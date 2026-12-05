@@ -1,4 +1,5 @@
 import { cageDepositsEnabled } from './cage-deposit'
+import { displaySettlementOutcome } from '../domain/settlement-outcome'
 import type { Prisma, PrismaClient } from '../../keystone/prisma'
 import { withCurrentCustomer, type CustomerActor } from './auth'
 import { orderQuoteLegTerms } from './combination-wagering'
@@ -229,6 +230,7 @@ async function getCustomerBetsUnderAuthority(prisma: Prisma.TransactionClient, a
         stakeMinor: wager.stakeMinor,
         potentialReturnMinor: wager.potentialReturnMinor,
         payoutMinor: settlement?.payoutMinor ?? null,
+        settlementOutcome: settlement ? displaySettlementOutcome(settlement.outcome, wager.stakeMinor, settlement.payoutMinor) : null,
         settlementEvidence: fullLine && settlement && trace?.planHash && trace.capturedHoldId && trace.bundle?.ruleVersion && trace.bundle.resultVersionId && typeof trace.bundle.currencyExponent === 'number' ? { receiptId: settlement.id, journalId: settlement.journalTransactionId ?? '', planHash: trace.planHash, capturedHoldId: trace.capturedHoldId, resultVersionId: trace.bundle.resultVersionId, ruleVersion: trace.bundle.ruleVersion, outcome: settlement.outcome ?? 'UNKNOWN', payoutMinor: settlement.payoutMinor, currencyExponent: trace.bundle.currencyExponent } : null,
         currency: wager.currency,
         termsHash: wager.termsHash,

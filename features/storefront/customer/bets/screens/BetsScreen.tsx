@@ -57,9 +57,9 @@ export function BetsScreen() {
           <Ledger className="mt-2 text-xs" rows={[
             ['Bet reference', betReference(bet.id)],
             ...(bet.settlementEvidence ? [
-              ['Settlement', label(bet.settlementEvidence.outcome)],
+              ['Settlement', label(bet.settlementOutcome ?? bet.settlementEvidence.outcome)],
               ['Payout', formatMinor(bet.settlementEvidence.payoutMinor, bet.currency, bet.settlementEvidence.currencyExponent)],
-            ] as Array<[string, string]> : bet.status === 'SETTLED' ? [['Settlement', 'Not recorded for this bet']] as Array<[string, string]> : []),
+            ] as Array<[string, string]> : bet.status === 'SETTLED' && bet.settlementOutcome ? [['Settlement', label(bet.settlementOutcome)], ...(bet.payoutMinor !== null ? [['Payout', formatMinor(bet.payoutMinor, bet.currency)]] : [])] as Array<[string, string]> : []),
           ]} />
         </details>
         {['ACCEPTED','OPEN','GRADED','SETTLED','VOID','PARTIALLY_CASHED_OUT','CASHED_OUT'].includes(bet.status) && <div className="sr-only">Accepted bet {betReference(bet.id)}</div>}

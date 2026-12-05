@@ -130,6 +130,8 @@ export type CustomerBet = {
   stakeMinor: string
   potentialReturnMinor: string
   payoutMinor: string | null
+  /** The settled outcome in plain terms (a lost parlay is LOSS), for every structure. */
+  settlementOutcome?: string | null
   currency: string
   termsHash: string
   quoteId: string
