@@ -3,6 +3,7 @@ import { PageBreadcrumbs } from "@/features/dashboard/components/PageBreadcrumbs
 import { platformNavItems, type PlatformNavItem } from "../lib/navigation";
 import { getOperatorAccessState, getOperatorContext, platformPrisma, type OperatorAccessState } from "../lib/operator";
 import { PillLink, StatusDot, Track, type Tone } from "./kit";
+import { approvedHouseRuleEvidence } from "@/features/sportsbook/domain/house-rules";
 
 // Screen keys -> platform registry routes. Labels, descriptions and breadcrumb
 // hierarchy all come from the single registry in ../lib/navigation.ts, which the
@@ -146,19 +147,59 @@ export async function TenantRequired() {
 }
 
 /**
- * Licence state, read from the operator's own records: the same rule the customer side uses to accept bets.
- * With a licence in force there is nothing to say, so nothing is shown.
+ * "Before customers can bet": the operator's own records checked with the same rules the customer side uses to
+ * accept a bet (licence and payments as in assertOperatorReady, an active jurisdiction policy, an independently
+ * approved house rule that can settle a single). Only missing steps are listed, in the order they can be done;
+ * with everything in place nothing is shown.
  */
 export async function ExternalGateNotice() {
   const operator = await getOperatorContext();
   if (!operator) return null;
-  const licence = await platformPrisma.operatorLicence.findFirst({ where: { tenantId: operator.tenantId, status: "ACTIVE", expiresAt: { gt: new Date() } }, select: { id: true } });
-  if (licence) return null;
+  const steps = await missingLaunchSteps(operator.tenantId);
+  if (!steps.length) return null;
+  const can = operator.capabilities as Record<string, boolean | undefined>;
   return (
-    <aside role="status" className="rounded-[4px] bg-muted/60 px-4 py-3 text-sm">
-      <p className="font-medium"><StatusDot tone="wait" />No licence in force</p>
-      <p className="mt-0.5 pl-4 text-xs text-muted-foreground">Customers cannot place bets until a licence is recorded.</p>
-      {operator.capabilities.canManageCompliance ? <div className="mt-2 pl-4"><Track><PillLink size="sm" href="/dashboard/platform/payments">Licences &amp; payments</PillLink></Track></div> : null}
+    <aside role="status" aria-labelledby="launch-steps" className="rounded-[4px] bg-muted/60 px-4 py-3 text-sm">
+      <p id="launch-steps" className="font-medium"><StatusDot tone="wait" />Before customers can bet</p>
+      <p className="mt-0.5 pl-4 text-xs text-muted-foreground">{steps.length === 1 ? "One step is left." : `${steps.length} steps are left, in this order.`} Customers are refused until all are done.</p>
+      <ol className="mt-2 space-y-2 pl-4">
+        {steps.map((step) => (
+          <li key={step.key} className="min-w-0">
+            <p className="font-medium">{step.title}</p>
+            <p className="text-xs text-muted-foreground">{step.detail}</p>
+            {can[step.capability] ? <div className="mt-1"><Track><PillLink size="sm" href={step.href}>{step.link}</PillLink></Track></div> : null}
+          </li>
+        ))}
+      </ol>
     </aside>
   );
+}
+
+type LaunchStep = { key: string; title: string; detail: string; href: string; link: string; capability: string };
+
+async function missingLaunchSteps(tenantId: string): Promise<LaunchStep[]> {
+  const now = new Date();
+  const [licences, payments, approvers, policy, rules] = await Promise.all([
+    platformPrisma.operatorLicence.findMany({ where: { tenantId, status: "ACTIVE", expiresAt: { gt: now } }, select: { licenceNumber: true, regulator: true, permittedRegions: true } }),
+    platformPrisma.providerConnection.findFirst({ where: { tenantId, status: "ACTIVE", adapterId: { in: ["stripe", "authorizenet", "paysafe", "aeropay", "manual"] } }, select: { id: true } }),
+    platformPrisma.user.count({ where: { tenantId, role: { canApproveSensitiveActions: true } } }),
+    platformPrisma.jurisdictionPolicyVersion.findFirst({ where: { tenantId, status: "ACTIVE" }, select: { id: true } }),
+    platformPrisma.houseRuleVersion.findMany({ where: { tenantId, status: "ACTIVE", effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] } }),
+  ]);
+  const licence = licences.some((item: any) => item.licenceNumber && item.regulator && Array.isArray(item.permittedRegions) && item.permittedRegions.length);
+  let houseRule = false;
+  for (const rule of rules as any[]) {
+    if (rule.name.startsWith("teaser:")) continue;
+    const doc = rule.rules as { structures?: unknown; taxPolicy?: unknown; currencyExponent?: unknown } | null;
+    if (!Array.isArray(doc?.structures) || !doc.structures.includes("STRAIGHT") || doc.taxPolicy !== "NONE" || doc.currencyExponent !== 2) continue;
+    if (await approvedHouseRuleEvidence(platformPrisma, tenantId, rule)) { houseRule = true; break; }
+  }
+  const steps: Array<LaunchStep | null> = [
+    licence ? null : { key: "licence", title: "Record your licence", detail: "Licence number, regulator and the regions it covers, with an expiry date in the future.", href: "/dashboard/platform/payments", link: "Licences & payments", capability: "canManageCompliance" },
+    payments ? null : { key: "payments", title: "Connect a payment provider", detail: "An active Stripe, Authorize.net, Paysafe, Aeropay or manual (cage) connection, so customers can deposit.", href: "/dashboard/platform/payments", link: "Licences & payments", capability: "canManageCompliance" },
+    approvers ? null : { key: "approver", title: "Add an independent approver", detail: "A second staff member who approves sensitive changes. You cannot approve your own requests. They set up two-step sign-in on Security after their first sign-in.", href: "/dashboard/platform/roles", link: "Roles", capability: "canManageRoles" },
+    policy ? null : { key: "jurisdiction", title: "Switch on your jurisdiction", detail: "Request activation with the SHA-256 of your licence evidence file, have the approver approve it, then switch it on.", href: "/dashboard/platform/configuration/jurisdictions#jurisdiction-activation", link: "Legal & jurisdictions", capability: "canManageSportsbook" },
+    houseRule ? null : { key: "house-rule", title: "Approve your house rules", detail: "Request the house rule named house-rules (it replaces the starting draft), have the approver approve it, then switch it on. Singles need tax policy NONE.", href: "/dashboard/platform/configuration#config-requests", link: "Configuration", capability: "canManageSportsbook" },
+  ];
+  return steps.filter((step): step is LaunchStep => Boolean(step));
 }
