@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 export class CustomerApiError extends Error {
   constructor(
@@ -27,9 +27,14 @@ export async function customerApi<T>(path: string, init?: RequestInit): Promise<
 }
 
 /** Pass `null` to skip the request (e.g. customer-scoped data while signed out). */
-export function useCustomerResource<T>(path: string | null) {
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState(path !== null)
+export function useCustomerResource<T>(path: string | null, options: { initialData?: T | null; pollMs?: number; paused?: boolean } = {}) {
+  // `initialData` is the server's read of the first path: it is shown at once and that first request is skipped.
+  const [data, setData] = useState<T | null>(options.initialData ?? null)
+  const [loading, setLoading] = useState(path !== null && !options.initialData)
+  const seeded = useRef<string | null>(options.initialData ? path : null)
+  const paused = useRef(Boolean(options.paused))
+  useEffect(() => { paused.current = Boolean(options.paused) }, [options.paused])
+  const pollMs = options.pollMs ?? 0
   const [error, setError] = useState<CustomerApiError | null>(null)
   const [version, setVersion] = useState(0)
   const reload = useCallback(() => { setLoading(true); setError(null); setVersion(value => value + 1) }, [])
@@ -40,6 +45,7 @@ export function useCustomerResource<T>(path: string | null) {
 
   useEffect(() => {
     if (path === null) return
+    if (seeded.current !== null) { if (seeded.current === path && version === 0) return; seeded.current = null }
     const controller = new AbortController()
     customerApi<T>(path, { signal: controller.signal })
       .then(result => {
@@ -61,6 +67,25 @@ export function useCustomerResource<T>(path: string | null) {
       })
     return () => controller.abort()
   }, [path, version])
+
+  // Quiet refresh while the tab is visible: no loading state, and the rows stay until a newer read replaces them.
+  // Three failed refreshes in a row mean the rows can no longer be shown as current.
+  useEffect(() => {
+    if (path === null || !pollMs) return
+    let active = true, failures = 0, busy = false
+    const tick = () => {
+      if (!active || busy || paused.current || document.hidden) return
+      busy = true
+      customerApi<T>(path)
+        .then(result => { if (!active) return; failures = 0; setError(null); setData(result) })
+        .catch(reason => { if (!active) return; if (++failures >= 3) { setData(null); setError(reason instanceof CustomerApiError ? reason : new CustomerApiError('REQUEST_FAILED', 500)) } })
+        .finally(() => { busy = false })
+    }
+    const timer = window.setInterval(tick, pollMs)
+    const onVisible = () => { if (!document.hidden) tick() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
+  }, [path, pollMs])
 
   return { data, loading, error, reload, setData }
 }
@@ -132,6 +157,49 @@ export function formatDate(value: string | null, includeTime = true) {
   return new Intl.DateTimeFormat(displayPreferences.locale, includeTime
     ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: displayPreferences.timeZone, timeZoneName: displayPreferences.timeZone ? 'short' : undefined }
     : { month: 'short', day: 'numeric', year: 'numeric', timeZone: displayPreferences.timeZone }).format(new Date(value))
+}
+
+const noSubscription = () => () => {}
+/** False on the server and during hydration, true after: gates text that depends on the reader's clock or time zone. */
+export function useHydrated() {
+  return useSyncExternalStore(noSubscription, () => true, () => false)
+}
+
+const dayKey = (value: Date) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: displayPreferences.timeZone }).format(value)
+/** Start time for the board: "Starts in 25 min", "Today 9:00 PM", "Tomorrow 12:00 AM", else the full date. */
+export function formatStart(value: string | null, nowMs: number) {
+  if (!value) return ''
+  const start = new Date(value), minutes = Math.ceil((start.getTime() - nowMs) / 60000)
+  if (minutes > 0 && minutes <= 60) return `Starts in ${minutes} min`
+  const time = new Intl.DateTimeFormat(displayPreferences.locale, { hour: 'numeric', minute: '2-digit', timeZone: displayPreferences.timeZone, timeZoneName: displayPreferences.timeZone ? 'short' : undefined }).format(start)
+  const key = dayKey(start)
+  if (key === dayKey(new Date(nowMs))) return `Today ${time}`
+  if (key === dayKey(new Date(nowMs + 86400000))) return `Tomorrow ${time}`
+  return formatDate(value)
+}
+
+/** A match clock in seconds as m:ss. */
+export function formatClock(seconds: number | null | undefined) {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0))
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
+/**
+ * Combined decimal price of several legs, cut to six places (the same rule the quote uses). For the slip's
+ * estimate before a quote; the quote is the contract.
+ */
+export function combinedDecimalOdds(values: string[]) {
+  if (!values.length || values.some(value => !/^\d+(\.\d{1,9})?$/.test(value))) return null
+  let numerator = 1n, denominator = 1n
+  for (const value of values) {
+    const [whole, fraction = ''] = value.split('.')
+    const scale = 10n ** BigInt(fraction.length)
+    numerator *= BigInt(whole) * scale + BigInt(fraction || '0')
+    denominator *= scale
+  }
+  const scaled = numerator * 1000000n / denominator
+  const fraction = String(scaled % 1000000n).padStart(6, '0').replace(/0+$/, '')
+  return fraction ? `${scaled / 1000000n}.${fraction}` : String(scaled / 1000000n)
 }
 
 const gcd = (a: bigint, b: bigint): bigint => b === 0n ? a : gcd(b, a % b)

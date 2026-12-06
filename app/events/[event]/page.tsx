@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { storefrontTitle } from '@/features/storefront/lib/data/brand'
 import { SportsbookHome } from '@/features/storefront/sportsbook/screens/SportsbookHome'
-import { findPublishedEvent } from '@/features/storefront/lib/data/catalog-route'
+import { findPublishedEvent, loadBoardCatalog } from '@/features/storefront/lib/data/catalog-route'
 
 type Params = { params: Promise<{ event: string }> }
 
@@ -15,5 +15,5 @@ export default async function Page({ params }: Params) {
   const value = await params
   const match = await findPublishedEvent(value.event)
   if (!match) notFound()
-  return <SportsbookHome initialEventId={value.event} initialEventName={match.name} initialEventCompetition={match.competition ?? undefined} />
+  return <SportsbookHome initialCatalog={await loadBoardCatalog({ eventId: value.event })} initialEventId={value.event} initialEventName={match.name} initialEventCompetition={match.competition ?? undefined} />
 }

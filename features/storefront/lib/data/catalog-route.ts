@@ -4,6 +4,22 @@ import { runWithTenantScope } from '@/features/keystone/tenant-scope'
 import { getStorefrontDisplayBrand } from './brand'
 import { PUBLIC_EVENT_STATUSES } from '../../../sportsbook/customer/catalog'
 import { pastStartScheduledExclusion } from '../../../sportsbook/domain/trading-eligibility'
+import { getCustomerCatalog } from '../../../sportsbook/customer/catalog'
+import { advanceOperatorClock } from '../../../sportsbook/adapters/catalog-rollover'
+import type { CatalogFilters, CatalogResponse } from '../../../sportsbook/customer/contracts'
+
+/**
+ * The board's first read, done on the server with the page (the same read as GET /api/sportsbook/catalog), so
+ * prices are in the first paint. Any refusal or failure returns null and the board asks the API itself.
+ */
+export async function loadBoardCatalog(filters: CatalogFilters = {}): Promise<CatalogResponse | null> {
+  try {
+    await advanceOperatorClock(keystoneContext.prisma)
+    return await getCustomerCatalog(keystoneContext.prisma, filters)
+  } catch {
+    return null
+  }
+}
 
 /**
  * Route lookups for the storefront's catalog pages: a slug only renders when it names a record the operator has
