@@ -8,6 +8,19 @@ Openfront Sportsbook is a self-hostable sportsbook development and operator appl
 
 **Documentation:** [docs.openship.org/docs/openfront/sportsbook](https://docs.openship.org/docs/openfront/sportsbook)
 
+## Demo
+
+| | |
+|---|---|
+| **Storefront** | [sportsbook.openship.org](https://sportsbook.openship.org) |
+| **Dashboard** | [sportsbook.openship.org/dashboard](https://sportsbook.openship.org/dashboard) |
+| **User** | `sportsbook@openship.org` |
+| **Password** | `uOn7FfMx84HdfYF4f0tav0Wm-Sb7` |
+
+[Learn more →](https://openship.org/products/openfront-sportsbook)
+
+[Documentation →](https://docs.openship.org/docs/openfront/sportsbook/)
+
 ## Live site
 
 | | |
